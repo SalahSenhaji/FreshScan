@@ -12,7 +12,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController employeeIdController =
-      TextEditingController(text: 'FS-1024');
+      TextEditingController(text: '');
   final TextEditingController passwordController = TextEditingController();
 
   bool hidePassword = true;
@@ -31,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    String employeeName = empId == 'FS-1024' ? 'Aslan' : empId;
+    String employeeName = empId == 'Enter ID' ? 'Aslan' : empId;
 
     Navigator.pushReplacement(
       context,
@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: AppColors.cardSurface,
-                      hintText: 'FS-1024',
+                      hintText: 'Enter ID',
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(
