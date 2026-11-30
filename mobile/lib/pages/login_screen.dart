@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import 'home_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,28 +20,64 @@ class _LoginScreenState extends State<LoginScreen> {
   bool hidePassword = true;
   bool rememberMe = true;
 
-  void handleLogin() {
-    String empId = employeeIdController.text.trim();
-    String password = passwordController.text.trim();
+  Future<void> handleLogin() async {
+  final employeeId = int.tryParse(employeeIdController.text.trim());
+  final password = passwordController.text;
 
-    if (empId.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your Employee ID and Password.'),
+  if (employeeId == null || password.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter a valid Employee ID and password.'),
+      ),
+    );
+    return;
+  }
+
+  try {
+    final response = await http.post(
+      Uri.parse('http://127.0.0.1:8000/api/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'employee_id': employeeId,
+        'password': password,
+      }),
+    );
+
+    if (!mounted) return;
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final user = data['user'] as Map<String, dynamic>;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            employeeName: user['full_name'] as String,
+          ),
         ),
       );
-      return;
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            response.statusCode == 401
+                ? 'Invalid Employee ID or password.'
+                : 'Login failed (${response.statusCode}).',
+          ),
+        ),
+      );
     }
+  } catch (e) {
+    if (!mounted) return;
 
-    String employeeName = empId == 'Enter ID' ? 'Aslan' : empId;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => HomeScreen(employeeName: employeeName),
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not connect to the server.'),
       ),
     );
   }
+}
 
   void showForgotPasswordDialog() {
     showDialog(
