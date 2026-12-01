@@ -67,22 +67,22 @@ Future<void> loadTasks() async {
 }
 
   Future<void> openTaskDetails(FruitTask task) async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => TaskDetailsScreen(
+  final result = await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => TaskDetailsScreen(
         task: task,
         accessToken: widget.accessToken,
-    ),
       ),
-    );
+    ),
+  );
 
-    if (result == true) {
-      setState(() {
-        task.isDone = true;
-      });
-    }
+  if (!mounted) return;
+
+  if (result == true) {
+    await loadTasks();
   }
+}
 
   void showLogoutMenu() {
     showDialog(
@@ -316,8 +316,18 @@ Future<void> loadTasks() async {
   }
 
   Widget buildHistoryTab() {
-    int completedCount = allTasks.where((t) => t.isDone).length;
-    int inProgressCount = allTasks.where((t) => !t.isDone).length;
+    final today = DateTime.now();
+
+    final List<FruitTask> historyTasks = historyFilter == 'All'
+        ? allTasks
+        : allTasks.where((task) {
+            return task.createdAt.year == today.year &&
+                task.createdAt.month == today.month &&
+                task.createdAt.day == today.day;
+          }).toList();
+
+    final completedCount = historyTasks.where((task) => task.isDone).length;
+    final inProgressCount = historyTasks.where((task) => !task.isDone).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,11 +497,11 @@ Future<void> loadTasks() async {
             ),
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: allTasks.length,
+              itemCount: historyTasks.length,
               separatorBuilder: (context, index) =>
                   const Divider(height: 1, color: Color(0xFFE6DEC9)),
               itemBuilder: (context, index) {
-                FruitTask task = allTasks[index];
+                FruitTask task = historyTasks[index];
                 String shortAction =
                     task.suggestedAction == 'Remove' ? 'Remove' : 'Discount';
 

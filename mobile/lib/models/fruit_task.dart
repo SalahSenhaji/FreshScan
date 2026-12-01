@@ -7,6 +7,8 @@ class FruitTask {
   final String suggestedAction;
   final String priority;
   final String timeText;
+  final DateTime createdAt;
+
   bool isDone;
   String note;
 
@@ -18,6 +20,7 @@ class FruitTask {
     required this.suggestedAction,
     required this.priority,
     required this.timeText,
+    required this.createdAt,
     this.isDone = false,
     this.note = '',
   });
@@ -46,6 +49,7 @@ class FruitTask {
               : 'Review',
       priority: isBad ? 'High' : 'Medium',
       timeText: timeText,
+      createdAt: createdAt,
       isDone: json['status'] == 'Resolved',
     );
   }
