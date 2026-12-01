@@ -2,7 +2,8 @@
 from datetime import datetime, timezone
 from typing import Literal
 from db_models.product import Product
-
+from routes.auth import get_current_user
+from db_models.user import UserAccount
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -81,6 +82,7 @@ def get_alerts(
 def resolve_alert(
     alert_id: int = Path(gt=0),
     db: Session = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
 ):
     try:
         # Lock the selected alert
@@ -104,6 +106,7 @@ def resolve_alert(
 
         alert.status = "Resolved"
         alert.resolved_at = datetime.now(timezone.utc)
+        alert.resolved_by_user_id = current_user.user_id
 
         db.commit()
         db.refresh(alert)

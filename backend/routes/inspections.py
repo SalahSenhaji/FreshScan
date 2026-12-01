@@ -95,8 +95,7 @@ def create_inspection(
 
         if inspection.classification == "Bad":
 
-            # Any alert for this placement blocks duplicates,
-            # including alerts that have already been resolved.
+            # Prevent duplicate pending alerts for the same placement
             existing_alert = db.scalar(
                 select(Alert.alert_id)
                 .join(
@@ -104,7 +103,8 @@ def create_inspection(
                     Alert.inspection_id == Inspection.inspection_id
                 )
                 .where(
-                    Inspection.placement_id == placement.placement_id
+                    Inspection.placement_id == placement.placement_id,
+                    Alert.status == "Pending"
                 )
                 .limit(1)
             )

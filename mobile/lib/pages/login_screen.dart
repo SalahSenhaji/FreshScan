@@ -48,15 +48,17 @@ class _LoginScreenState extends State<LoginScreen> {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final user = data['user'] as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            employeeName: user['full_name'] as String,
-          ),
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => HomeScreen(
+          employeeName: user['full_name'] as String,
+          accessToken: accessToken,
         ),
-      );
+      ),
+    );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
