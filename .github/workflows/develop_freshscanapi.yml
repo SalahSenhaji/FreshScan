@@ -64,3 +64,4 @@ jobs:
           app-name: 'FRESHSCANAPI'
           slot-name: 'Production'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_4110E5974F184D90BB2EC960B000DACC }}
+          package: ./backend
