@@ -1,5 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+
 import '../theme/app_colors.dart';
 import '../models/fruit_task.dart';
 
@@ -39,6 +42,39 @@ class TaskDetailsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // Resolve the alert in PostgreSQL through FastAPI
+  Future<void> resolveTask(BuildContext context) async {
+    try {
+      final response = await http.patch(
+        Uri.parse(
+          'http://127.0.0.1:8000/api/alerts/${task.id}/resolve',
+        ),
+      );
+
+      if (!context.mounted) return;
+
+      if (response.statusCode == 200) {
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not resolve alert (${response.statusCode}).',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not connect to the server.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -99,10 +135,17 @@ class TaskDetailsScreen extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 26,
+                vertical: 20,
+              ),
               child: Column(
                 children: [
-                  buildInfoRow(Icons.eco_outlined, 'Product', task.product),
+                  buildInfoRow(
+                    Icons.eco_outlined,
+                    'Product',
+                    task.product,
+                  ),
                   const Divider(color: Color(0xFFDCD2BE)),
                   buildInfoRow(
                     Icons.location_on_outlined,
@@ -117,7 +160,9 @@ class TaskDetailsScreen extends StatelessWidget {
                   ),
                   const Divider(color: Color(0xFFDCD2BE)),
                   buildInfoRow(
-                    isHigh ? Icons.delete_outline : Icons.local_offer_outlined,
+                    isHigh
+                        ? Icons.delete_outline
+                        : Icons.local_offer_outlined,
                     'Suggested action',
                     task.suggestedAction,
                   ),
@@ -130,14 +175,14 @@ class TaskDetailsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
+
+                  // Only show the button for pending alerts
                   if (!task.isDone)
                     SizedBox(
                       width: double.infinity,
                       height: 54,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context, true);
-                        },
+                        onPressed: () => resolveTask(context),
                         icon: const Icon(Icons.check),
                         label: const Text(
                           'Mark as done',

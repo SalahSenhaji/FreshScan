@@ -1,3 +1,4 @@
+
 class FruitTask {
   final String id;
   final String product;
@@ -20,4 +21,32 @@ class FruitTask {
     this.isDone = false,
     this.note = '',
   });
+
+  // Convert an API alert into a FruitTask
+  factory FruitTask.fromJson(Map<String, dynamic> json) {
+    final classification = json['classification'] as String;
+    final isBad = classification == 'Bad';
+
+    final createdAt =
+        DateTime.parse(json['created_at'] as String).toLocal();
+
+    final timeText =
+        '${createdAt.hour.toString().padLeft(2, '0')}:'
+        '${createdAt.minute.toString().padLeft(2, '0')}';
+
+    return FruitTask(
+      id: json['alert_id'].toString(),
+      product: json['product_name'] as String,
+      location: 'Zone ${json['zone_code']}',
+      condition: classification,
+      suggestedAction: isBad
+          ? 'Remove'
+          : classification == 'Medium'
+              ? 'Move to discount'
+              : 'Review',
+      priority: isBad ? 'High' : 'Medium',
+      timeText: timeText,
+      isDone: json['status'] == 'Resolved',
+    );
+  }
 }

@@ -1,6 +1,7 @@
 
 from datetime import datetime, timezone
 from typing import Literal
+from db_models.product import Product
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy import select
@@ -30,7 +31,8 @@ def get_alerts(
             Alert,
             Inspection.zone_id,
             Zone.zone_code,
-            Inspection.classification
+            Inspection.classification,
+            Product.name
         )
         .join(
             Inspection,
@@ -39,6 +41,10 @@ def get_alerts(
         .join(
             Zone,
             Inspection.zone_id == Zone.zone_id
+        )
+        .join(
+            Product,
+            Inspection.product_id == Product.product_id
         )
         .order_by(
             Alert.created_at.desc(),
@@ -60,12 +66,13 @@ def get_alerts(
             "zone_id": zone_id,
             "zone_code": zone_code,
             "classification": classification,
+            "product_name": product_name,
             "status": alert.status,
             "created_at": alert.created_at,
             "resolved_at": alert.resolved_at,
             "resolved_by_user_id": alert.resolved_by_user_id
         }
-        for alert, zone_id, zone_code, classification in rows
+        for alert, zone_id, zone_code, classification, product_name in rows
     ]
 
 

@@ -4,6 +4,8 @@ import '../theme/app_colors.dart';
 import '../models/fruit_task.dart';
 import 'login_screen.dart';
 import 'task_details_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class HomeScreen extends StatefulWidget {
   final String employeeName;
@@ -18,74 +20,47 @@ class _HomeScreenState extends State<HomeScreen> {
   int currentTabIndex = 0;
   String historyFilter = 'Today';
 
-  List<FruitTask> allTasks = [
-    FruitTask(
-      id: '1',
-      product: 'Banana',
-      location: 'Shelf A1',
-      condition: 'Too bad',
-      suggestedAction: 'Remove',
-      priority: 'High',
-      timeText: '10:25',
-    ),
-    FruitTask(
-      id: '2',
-      product: 'Banana',
-      location: 'Shelf B1',
-      condition: 'Overripe',
-      suggestedAction: 'Move to discount',
-      priority: 'Medium',
-      timeText: '10:18',
-    ),
-    FruitTask(
-      id: '3',
-      product: 'Banana',
-      location: 'Shelf A2',
-      condition: 'Overripe',
-      suggestedAction: 'Move to discount',
-      priority: 'Medium',
-      timeText: '10:05',
-    ),
-    FruitTask(
-      id: '4',
-      product: 'Banana',
-      location: 'Shelf C1',
-      condition: 'Too bad',
-      suggestedAction: 'Remove',
-      priority: 'High',
-      timeText: '09:50',
-    ),
-    FruitTask(
-      id: '5',
-      product: 'Banana',
-      location: 'Shelf A2',
-      condition: 'Too bad',
-      suggestedAction: 'Remove',
-      priority: 'High',
-      timeText: '10:12',
-      isDone: true,
-    ),
-    FruitTask(
-      id: '6',
-      product: 'Banana',
-      location: 'Shelf B1',
-      condition: 'Overripe',
-      suggestedAction: 'Move to discount',
-      priority: 'Medium',
-      timeText: '09:56',
-      isDone: true,
-    ),
-    FruitTask(
-      id: '7',
-      product: 'Banana',
-      location: 'Shelf C1',
-      condition: 'Too bad',
-      suggestedAction: 'Remove',
-      priority: 'High',
-      timeText: '09:20',
-      isDone: true,
-    ),
-  ];
+List<FruitTask> allTasks = [];
+
+@override
+void initState() {
+  super.initState();
+  loadTasks();
+}
+
+Future<void> loadTasks() async {
+  try {
+    final response = await http.get(
+      Uri.parse('http://127.0.0.1:8000/api/alerts'),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load alerts: ${response.statusCode}');
+    }
+
+    final List<dynamic> alerts = jsonDecode(response.body);
+
+    if (!mounted) return;
+
+    setState(() {
+      allTasks = alerts
+          .map((alert) => FruitTask.fromJson(
+                alert as Map<String, dynamic>,
+              ))
+          .toList();
+    });
+  } catch (e) {
+    debugPrint('Error loading alerts: $e');
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not load alerts from the server.'),
+      ),
+    );
+  }
+}
 
   Future<void> openTaskDetails(FruitTask task) async {
     final result = await Navigator.push(
