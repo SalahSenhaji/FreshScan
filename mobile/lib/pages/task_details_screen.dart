@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -8,8 +7,13 @@ import '../models/fruit_task.dart';
 
 class TaskDetailsScreen extends StatelessWidget {
   final FruitTask task;
+  final String accessToken;
 
-  const TaskDetailsScreen({super.key, required this.task});
+  const TaskDetailsScreen({
+    super.key,
+    required this.task,
+    required this.accessToken,
+  });
 
   Widget buildInfoRow(IconData icon, String label, String value) {
     return Padding(
@@ -48,9 +52,8 @@ class TaskDetailsScreen extends StatelessWidget {
   Future<void> resolveTask(BuildContext context) async {
     try {
       final response = await http.patch(
-        Uri.parse(
-          'http://127.0.0.1:8000/api/alerts/${task.id}/resolve',
-        ),
+        Uri.parse('http://127.0.0.1:8000/api/alerts/${task.id}/resolve'),
+        headers: {'Authorization': 'Bearer $accessToken'},
       );
 
       if (!context.mounted) return;
@@ -60,9 +63,7 @@ class TaskDetailsScreen extends StatelessWidget {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Could not resolve alert (${response.statusCode}).',
-            ),
+            content: Text('Could not resolve alert (${response.statusCode}).'),
           ),
         );
       }
@@ -70,9 +71,7 @@ class TaskDetailsScreen extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not connect to the server.'),
-        ),
+        const SnackBar(content: Text('Could not connect to the server.')),
       );
     }
   }
@@ -135,17 +134,10 @@ class TaskDetailsScreen extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 26,
-                vertical: 20,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
               child: Column(
                 children: [
-                  buildInfoRow(
-                    Icons.eco_outlined,
-                    'Product',
-                    task.product,
-                  ),
+                  buildInfoRow(Icons.eco_outlined, 'Product', task.product),
                   const Divider(color: Color(0xFFDCD2BE)),
                   buildInfoRow(
                     Icons.location_on_outlined,
@@ -160,19 +152,14 @@ class TaskDetailsScreen extends StatelessWidget {
                   ),
                   const Divider(color: Color(0xFFDCD2BE)),
                   buildInfoRow(
-                    isHigh
-                        ? Icons.delete_outline
-                        : Icons.local_offer_outlined,
+                    isHigh ? Icons.delete_outline : Icons.local_offer_outlined,
                     'Suggested action',
                     task.suggestedAction,
                   ),
                   const Spacer(),
                   const Text(
                     'Visual check only — employee verifies before action.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 14),
 

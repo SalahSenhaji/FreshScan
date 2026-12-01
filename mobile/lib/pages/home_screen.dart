@@ -9,9 +9,13 @@ import 'package:http/http.dart' as http;
 
 class HomeScreen extends StatefulWidget {
   final String employeeName;
+  final String accessToken;
 
-  const HomeScreen({super.key, required this.employeeName});
-
+  const HomeScreen({
+    super.key,
+    required this.employeeName,
+    required this.accessToken,
+  });
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -66,7 +70,10 @@ Future<void> loadTasks() async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TaskDetailsScreen(task: task),
+        builder: (context) => TaskDetailsScreen(
+        task: task,
+        accessToken: widget.accessToken,
+    ),
       ),
     );
 
