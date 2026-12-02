@@ -3,6 +3,25 @@
 // These small functions are used by more than one page.
 // =========================================================
 
+// ---------- Login check ----------
+// Every dashboard page loads this file. When nobody is logged in,
+// the browser goes to the login page first.
+// (Prototype only: a real version checks the login on a server.)
+function isLoggedIn() {
+  return localStorage.getItem("loggedIn") === "yes" || sessionStorage.getItem("loggedIn") === "yes";
+}
+if (!isLoggedIn()) {
+  window.location.href = "login.html";
+}
+
+// Log out button in the header
+function logOut() {
+  localStorage.removeItem("loggedIn");
+  sessionStorage.removeItem("loggedIn");
+  window.location.href = "login.html";
+}
+
+
 // The colours used in the charts
 const GREEN = "#7BAF41";
 const ORANGE = "#D9A13A";
