@@ -11,4 +11,12 @@ blob_service_client = BlobServiceClient.from_connection_string(
 container_client = blob_service_client.get_container_client(
     container_name
 )
+def upload_image(file_name: str, file_data: bytes):
+    blob_client = container_client.get_blob_client(file_name)
 
+    blob_client.upload_blob(
+        file_data,
+        overwrite=True
+    )
+
+    return blob_client.url
