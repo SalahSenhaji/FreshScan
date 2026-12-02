@@ -1,7 +1,6 @@
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from db_models import Base
-from database import engine
 
 from routes.auth import router as auth_router
 from routes.inspections import router as inspections_router
@@ -11,15 +10,15 @@ from routes.placements import router as placements_router
 from routes.health import router as health_router
 
 app = FastAPI(title="FreshScan API")
-Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^http://(localhost|127\.0\.0\.1):\d+$",
     allow_credentials=False,
-    allow_methods=["GET", "POST","PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
 app.include_router(inspections_router)
 app.include_router(alerts_router)
 app.include_router(catalog_router)
