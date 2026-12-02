@@ -1,11 +1,14 @@
+import os
+from azure.storage.blob import BlobServiceClient
 
-# Temporary storage for FreshScan
+connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
+container_name = "freshscan-images"
 
-inspections = []
-alerts = []
+blob_service_client = BlobServiceClient.from_connection_string(
+    connection_string
+)
 
-# History of banana replacements
-replacements = []
+container_client = blob_service_client.get_container_client(
+    container_name
+)
 
-# Last inspection ID before each replacement
-replacement_markers = {}
