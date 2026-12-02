@@ -43,7 +43,7 @@
         <button class="menu-button" onclick="toggleMenu()">☰</button>
         <div>
           <h1>Products &amp; Shelves</h1>
-          <p class="subtitle">Current shelf conditions and camera observations</p>
+          <p class="subtitle">Registered products, zones, inspections and pending alerts</p>
         </div>
       </div>
       <div class="top-buttons">
@@ -67,7 +67,7 @@
       </div>
       <div class="filter">
         <label for="condition-filter">Shelf condition</label>
-        <select id="condition-filter" onchange="showShelves()"><option value="all">All conditions</option><option value="clear">Clear</option><option value="attention">Attention Needed</option><option value="priority">Priority Attention</option><option value="offline">Offline</option></select>
+        <select id="condition-filter" onchange="showShelves()"><option value="all">All conditions</option><option value="clear">No Pending Alerts</option><option value="attention">Attention Needed</option><option value="priority">Priority Attention</option></select>
       </div>
     </div>
 
@@ -75,25 +75,24 @@
     <div class="cards-3">
       <div class="card number-card">
         <span class="circle green"><span class="icon">📦</span></span>
-        <div><p class="label">Monitored shelves</p><p class="number" id="shelf-count">0</p><p class="note">Shelves with a FreshScan camera</p></div>
+        <div><p class="label">Registered shelves</p><p class="number" id="shelf-count">0</p><p class="note">Shelves stored in PostgreSQL</p></div>
       </div>
       <div class="card number-card">
         <span class="circle orange"><span class="icon">⚠️</span></span>
-        <div><p class="label">Shelves needing attention</p><p class="number" id="attention-count">0</p><p class="note">Attention Needed or Priority Attention</p></div>
+        <div><p class="label">Shelves with pending alerts</p><p class="number" id="attention-count">0</p><p class="note">Based on unresolved quality alerts</p></div>
       </div>
       <div class="card number-card">
         <span class="circle green"><span class="icon">📷</span></span>
-        <div><p class="label">Cameras online</p><p class="number" id="camera-count">0/0</p><p class="note">Cameras that sent a recent image</p></div>
+        <div><p class="label">Registered zones</p><p class="number" id="camera-count">0/0</p><p class="note">Zones stored in PostgreSQL</p></div>
       </div>
     </div>
 
     <!-- What the shelf labels mean -->
     <div class="condition-legend">
-      <b>Shelf conditions:</b>
-      <span class="condition clear">Clear</span> no quality issues
-      <span class="condition attention">Attention Needed</span> Reduced Quality found
-      <span class="condition priority">Priority Attention</span> Poor Quality found
-      <span class="condition offline">Offline</span> camera unavailable
+      <b>Pending alerts:</b>
+      <span class="condition clear">No Pending Alerts</span> no unresolved alerts
+      <span class="condition attention">Attention Needed</span> unresolved Medium alert
+      <span class="condition priority">Priority Attention</span> unresolved Bad alert
     </div>
 
     <!-- The shelf cards are added here by products.js -->

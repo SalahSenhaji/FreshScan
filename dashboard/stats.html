@@ -43,7 +43,7 @@
         <button class="menu-button" onclick="toggleMenu()">☰</button>
         <div>
           <h1>Statistics &amp; Reports</h1>
-          <p class="subtitle">Historical fruit quality and how well the team responds</p>
+          <p class="subtitle">Recorded inspections and alert resolution statistics</p>
         </div>
       </div>
       <div class="top-buttons">
@@ -67,50 +67,52 @@
       </div>
     </div>
 
+    <p class="note" id="stats-api-status" role="status">Loading statistics from FastAPI...</p>
+
     <!-- 4 number cards -->
     <div class="cards-4">
       <div class="card number-card">
         <span class="circle green"><span class="icon">🔍</span></span>
-        <div><p class="label">Fruits inspected</p><p class="number" id="fruits-inspected">0</p><p class="note">Tasks completed by employees</p></div>
+        <div><p class="label">Inspections recorded</p><p class="number" id="fruits-inspected">0</p><p class="note">Inspections in selected period</p></div>
       </div>
       <div class="card number-card">
         <span class="circle orange"><span class="icon">🏷️</span></span>
-        <div><p class="label">Moved to discount</p><p class="number" id="moved-discount">0</p><p class="note">Reduced Quality fruits discounted</p></div>
+        <div><p class="label">Medium alerts resolved</p><p class="number" id="moved-discount">0</p><p class="note">Resolved during selected period</p></div>
       </div>
       <div class="card number-card">
         <span class="circle red"><span class="icon">🗑️</span></span>
-        <div><p class="label">Removed from sale</p><p class="number" id="removed-sale">0</p><p class="note">Poor Quality fruits taken off the shelf</p></div>
+        <div><p class="label">Bad alerts resolved</p><p class="number" id="removed-sale">0</p><p class="note">Resolved during selected period</p></div>
       </div>
       <div class="card number-card">
         <span class="circle green"><span class="icon">✅</span></span>
-        <div><p class="label">Task completion rate</p><p class="number" id="completion-rate">0%</p><p class="note">Completed tasks / created tasks</p></div>
+        <div><p class="label">Task completion rate</p><p class="number" id="completion-rate">0%</p><p class="note">Of alerts created in selected period</p></div>
       </div>
     </div>
 
     <div class="cards-2">
       <div class="card">
-        <h2>Interventions over time</h2>
+        <h2>Alerts resolved over time</h2>
         <div class="bar-chart" id="interventions-chart"></div>
-        <div class="chart-legend"><span><i class="orange-bg"></i>Discounted</span><span><i class="red-bg"></i>Removed</span></div>
+        <div class="chart-legend"><span><i class="orange-bg"></i>Medium alerts</span><span><i class="red-bg"></i>Bad alerts</span></div>
       </div>
       <div class="card">
         <h2>Quality issues by product</h2>
         <ul class="product-list" id="product-list"></ul>
-        <p class="note">Share of observed fruits that needed attention, per fruit type.</p>
+        <p class="note">Share of inspections classified Medium or Bad per product in the selected period.</p>
       </div>
     </div>
 
     <div class="cards-2">
       <div class="card">
-        <h2>Shelf performance</h2>
+        <h2>Inspections by shelf</h2>
         <table>
-          <thead><tr><th>Shelf</th><th>Product</th><th>Discounted</th><th>Removed</th></tr></thead>
+          <thead><tr><th>Shelf</th><th>Product</th><th>Medium</th><th>Bad</th></tr></thead>
           <tbody id="shelf-table"></tbody>
         </table>
       </div>
       <div class="card">
         <h2>Generate report</h2>
-        <p>Download the intervention records for the selected period.</p>
+        <p>Download inspection records and any linked alert status for the selected period.</p>
         <div class="button-row">
           <button class="green-button" onclick="exportReport()">⬇️ Export CSV</button>
           <button class="outline-button" onclick="window.print()">Print / Save as PDF</button>
