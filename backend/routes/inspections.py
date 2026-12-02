@@ -93,7 +93,7 @@ def create_inspection(
 
         alert_created = False
 
-        if inspection.classification == "Bad":
+        if inspection.classification in ("Medium", "Bad"):
 
             # Prevent duplicate pending alerts for the same placement
             existing_alert = db.scalar(
