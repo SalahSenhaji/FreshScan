@@ -24,9 +24,12 @@ async def upload_image_endpoint(file: UploadFile = File(...)):
         )
 
         return {
-            "message": "Image uploaded successfully",
-            "image_url": image_url
-        }
+           "message": "Image uploaded successfully",
+    "image_url": image_url,
+    "classification": "Good",
+    "confidence": 0.92
+}
+        
 
     except Exception as exc:
         raise HTTPException(
