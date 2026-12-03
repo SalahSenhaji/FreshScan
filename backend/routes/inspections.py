@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ router = APIRouter(
 
 
 # Get inspection history with pagination
+# Lists inspections that match the filters.
 @router.get("")
 def get_inspections(
     limit: int = Query(default=100, ge=1, le=500),
@@ -33,6 +34,7 @@ def get_inspections(
 
 
 # Create an inspection for the active placement
+# Saves an inspection and creates an alert if needed.
 @router.post("", status_code=201)
 def create_inspection(
     inspection: InspectionInput,
@@ -95,9 +97,9 @@ def create_inspection(
 
         if inspection.classification in ("Medium", "Bad"):
 
-            # Prevent duplicate pending alerts for the same placement
-            existing_alert = db.scalar(
-                select(Alert.alert_id)
+            # Look for a pending alert for the same placement.
+            existing_alert = db.execute(
+                select(Alert.alert_id, Alert.inspection_id, Inspection.classification)
                 .join(
                     Inspection,
                     Alert.inspection_id == Inspection.inspection_id
@@ -107,7 +109,7 @@ def create_inspection(
                     Alert.status == "Pending"
                 )
                 .limit(1)
-            )
+            ).first()
 
             if existing_alert is None:
                 db.add(
@@ -117,6 +119,17 @@ def create_inspection(
                     )
                 )
                 alert_created = True
+            elif existing_alert.classification == "Medium" and inspection.classification == "Bad":
+                # Point the same alert to the worse inspection if it is still pending.
+                db.execute(
+                    update(Alert)
+                    .where(
+                        Alert.alert_id == existing_alert.alert_id,
+                        Alert.inspection_id == existing_alert.inspection_id,
+                        Alert.status == "Pending"
+                    )
+                    .values(inspection_id=new_inspection.inspection_id)
+                )
 
         db.commit()
         db.refresh(new_inspection)
@@ -140,6 +153,7 @@ def create_inspection(
 
 
 # Get the latest inspection of the ACTIVE placement
+# Gets the latest inspection for each zone.
 @router.get("/latest")
 def get_latest_inspections(
     db: Session = Depends(get_db)
@@ -226,6 +240,7 @@ def get_latest_inspections(
 
 
 # Get full inspection history for a zone
+# Gets the inspection history for one zone.
 @router.get("/zone/{zone_id}")
 def get_inspections_by_zone(
     zone_id: int = Path(gt=0),

@@ -3,22 +3,30 @@
 // These small functions are used by more than one page.
 // =========================================================
 
-// ---------- Login check ----------
-// Every dashboard page loads this file. When nobody is logged in,
-// the browser goes to the login page first.
-// (Prototype only: a real version checks the login on a server.)
+// Page navigation only: FastAPI must enforce access to protected data.
+// Checks if the login token has time left.
 function isLoggedIn() {
-  return localStorage.getItem("loggedIn") === "yes" || sessionStorage.getItem("loggedIn") === "yes";
-}
-if (!isLoggedIn()) {
-  window.location.href = "login.html";
+  try {
+    const token = sessionStorage.getItem("freshscan.accessToken");
+    if (!token || token.split(".").length !== 3) return false;
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Number.isFinite(payload.exp) && payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
 }
 
-// Log out button in the header
+if (!isLoggedIn()) {
+  logOut();
+}
+
+// Clears the session and opens the login page.
 function logOut() {
-  localStorage.removeItem("loggedIn");
+  sessionStorage.removeItem("freshscan.accessToken");
+  sessionStorage.removeItem("freshscan.user");
   sessionStorage.removeItem("loggedIn");
-  window.location.href = "login.html";
+  localStorage.removeItem("loggedIn");
+  window.location.replace("login.html");
 }
 
 
@@ -32,6 +40,7 @@ const GREY = "#8C8578";
 // ---------- Text for the codes in data.js ----------
 
 // "reduced_quality" -> "Reduced Quality"
+// Turns a quality code into text.
 function getQualityText(quality) {
   if (quality === "fresh") {
     return "Fresh";
@@ -43,6 +52,7 @@ function getQualityText(quality) {
 }
 
 // What should happen with the fruit
+// Shows what to do with the fruit.
 function getActionText(quality) {
   if (quality === "fresh") {
     return "Keep";
@@ -54,6 +64,7 @@ function getActionText(quality) {
 }
 
 // "in_progress" -> "In Progress"
+// Turns a status code into text.
 function getStatusText(status) {
   if (status === "pending") {
     return "Pending";
@@ -70,6 +81,7 @@ function getStatusText(status) {
 // ---------- Small pieces of HTML ----------
 
 // Quality: text with a coloured dot
+// Shows the fruit quality with a colored dot.
 function makeQuality(quality) {
   let color = "fresh";
   if (quality === "reduced_quality") {
@@ -82,17 +94,20 @@ function makeQuality(quality) {
 }
 
 // Action: a coloured word
+// Shows the action in colored text.
 function makeAction(quality) {
   let action = getActionText(quality);
   return '<span class="action ' + action.toLowerCase() + '">' + action + '</span>';
 }
 
 // Status: a label with a border (the class has the same name as the status code)
+// Puts the status in a label.
 function makeStatus(status) {
   return '<span class="status ' + status + '">' + getStatusText(status) + '</span>';
 }
 
 // Shelf name in a green box
+// Puts the shelf name in a label.
 function makeShelf(shelfId) {
   return '<span class="shelf-name">' + shelfId + '</span>';
 }
@@ -101,6 +116,7 @@ function makeShelf(shelfId) {
 // ---------- Dates ----------
 
 // A date as "YYYY-MM-DD" for "daysAgo" days ago (0 = today)
+// Gets the date for a number of days ago.
 function getDateText(daysAgo) {
   let date = new Date();
   date.setDate(date.getDate() - daysAgo);
@@ -118,6 +134,7 @@ function getDateText(daysAgo) {
 }
 
 // "2026-11-30" -> "30 Nov"
+// Shows a date with a short month name.
 function formatDate(dateText) {
   let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   let parts = dateText.split("-");            // ["2026", "11", "30"]
@@ -126,6 +143,7 @@ function formatDate(dateText) {
 
 // Is this date inside the chosen period? ("today", "7", "30" or "all")
 // Dates written as "YYYY-MM-DD" can be compared like normal text.
+// Checks if a date is in the chosen period.
 function isInPeriod(dateText, period) {
   if (period === "all") {
     return true;
@@ -138,6 +156,7 @@ function isInPeriod(dateText, period) {
 }
 
 // The last "count" days, oldest first, with labels like "Tue 24" and "Today"
+// Gets the dates and labels for the last few days.
 function getLastDays(count) {
   let dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   let dates = [];
@@ -162,6 +181,7 @@ function getLastDays(count) {
 // ---------- Lists and counting ----------
 
 // A task = an observation that needs an action (not fresh)
+// Gets the detections that need action.
 function getTasks() {
   let tasks = [];
   for (let i = 0; i < EVENTS.length; i++) {
@@ -173,6 +193,7 @@ function getTasks() {
 }
 
 // How many items in a list have this status?
+// Counts the items with this status.
 function countStatus(list, status) {
   let count = 0;
   for (let i = 0; i < list.length; i++) {
@@ -184,6 +205,7 @@ function countStatus(list, status) {
 }
 
 // How many items in a list have this quality?
+// Counts the items with this quality.
 function countQuality(list, quality) {
   let count = 0;
   for (let i = 0; i < list.length; i++) {
@@ -195,6 +217,7 @@ function countQuality(list, quality) {
 }
 
 // Percentage, for example makePercent(1, 4) = 25
+// Works out the percentage.
 function makePercent(part, total) {
   if (total === 0) {
     return 0;                       // you cannot divide by 0
@@ -203,6 +226,7 @@ function makePercent(part, total) {
 }
 
 // All different product names (from the shelves and the observations)
+// Gets the product names without repeats.
 function getProductNames() {
   let names = [];
   for (let i = 0; i < SHELVES.length; i++) {
@@ -222,6 +246,7 @@ function getProductNames() {
 // ---------- Dropdowns ----------
 
 // Add options to a dropdown. "values" and "texts" are lists of the same length.
+// Adds choices to a dropdown.
 function addOptions(selectId, values, texts) {
   let select = document.getElementById(selectId);
   for (let i = 0; i < values.length; i++) {
@@ -229,12 +254,14 @@ function addOptions(selectId, values, texts) {
   }
 }
 
+// Adds shelves to the dropdown.
 function addShelfOptions(selectId) {
   for (let i = 0; i < SHELVES.length; i++) {
     addOptions(selectId, [SHELVES[i].id], ["Shelf " + SHELVES[i].id]);
   }
 }
 
+// Adds products to the dropdown.
 function addProductOptions(selectId) {
   let names = getProductNames();
   addOptions(selectId, names, names);
@@ -245,6 +272,7 @@ function addProductOptions(selectId) {
 
 // Donut chart: a circle with coloured parts (CSS "conic-gradient").
 // values = [10, 5, 2], colors = [GREEN, ORANGE, RED]
+// Draws a donut chart.
 function drawDonut(elementId, values, colors) {
   let donut = document.getElementById(elementId);
 
@@ -273,6 +301,7 @@ function drawDonut(elementId, values, colors) {
 
 // Stacked bar chart: every bar has coloured parts on top of each other.
 // rows = [[fresh, reduced, poor], [fresh, reduced, poor], ...] (one row per label)
+// Draws a chart with stacked bars.
 function drawStackedChart(elementId, labels, rows, colors) {
   // 1. Find the highest bar total
   let highest = 0;
@@ -322,6 +351,7 @@ function drawStackedChart(elementId, labels, rows, colors) {
 // ---------- Export ----------
 
 // Download a list of observations as a CSV file (a text file that Excel can open)
+// Downloads the list as a CSV file.
 function downloadCSV(list, fileName) {
   let text = "Date,Time,Product,Shelf,Quality,Action,Assigned to,Status,Completed at\n";
   for (let i = 0; i < list.length; i++) {
@@ -342,16 +372,27 @@ function downloadCSV(list, fileName) {
 // ---------- Things on every page ----------
 
 // Open / close the sidebar on small screens
+// Opens or closes the side menu.
 function toggleMenu() {
   document.getElementById("sidebar").classList.toggle("open");
 }
 
-// Fill in the header: store, manager and the red dot on the bell
+// Shows the store, signed-in user, and alert dot.
 function showHeader() {
   document.getElementById("store-name").textContent = STORE_NAME;
-  document.getElementById("manager-name").textContent = MANAGER.name;
-  document.getElementById("manager-initials").textContent = MANAGER.initials;
-  document.getElementById("manager-role").textContent = MANAGER.role;
+  let profile = null;
+  try {
+    profile = JSON.parse(sessionStorage.getItem("freshscan.user") || "null");
+  } catch {
+    // Older sessions might not have a saved profile.
+  }
+  const name = typeof profile?.fullName === "string" ? profile.fullName.trim() : "";
+  const role = typeof profile?.role === "string" ? profile.role.trim().replace(/_/g, " ") : "";
+  const initials = name ? name.split(/\s+/).slice(0, 2).map(part => [...part][0]).join("").toUpperCase() : "-";
+
+  document.getElementById("manager-name").textContent = name || "Signed-in user";
+  document.getElementById("manager-initials").textContent = initials;
+  document.getElementById("manager-role").textContent = role ? role[0].toUpperCase() + role.slice(1) : "";
 
   // Red dot when there are tasks that nobody started yet
   if (countStatus(getTasks(), "pending") > 0) {

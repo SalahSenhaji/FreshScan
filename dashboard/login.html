@@ -42,23 +42,23 @@
       <h2>Log in</h2>
       <p class="subtitle">Welcome back! Log in to the manager dashboard.</p>
 
-      <label class="login-label" for="username">Email or employee ID</label>
-      <input type="text" id="username" placeholder="e.g. manager">
+      <form id="login-form">
+      <label class="login-label" for="username">Employee ID</label>
+      <input type="text" id="username" inputmode="numeric" autocomplete="username" placeholder="Enter your employee ID" required>
 
       <label class="login-label" for="password">Password</label>
-      <input type="password" id="password" placeholder="Your password">
+      <input type="password" id="password" autocomplete="current-password" placeholder="Your password" required>
 
       <div class="login-row">
-        <label class="remember"><input type="checkbox" id="remember"> Remember me</label>
-        <a class="link" href="#" onclick="forgotPassword()">Forgot password?</a>
+        <a class="link" href="#" id="forgot-password">Forgot password?</a>
       </div>
 
       <!-- Error or help messages appear here -->
-      <p class="login-message" id="login-message"></p>
+      <p class="login-message" id="login-message" role="status"></p>
 
-      <button class="green-button login-button" onclick="logIn()">Log in</button>
+      <button class="green-button login-button" type="submit">Log in</button>
 
-      <p class="note demo-note">Prototype login: <b>manager</b> / <b>freshscan</b></p>
+      </form>
     </div>
   </section>
 

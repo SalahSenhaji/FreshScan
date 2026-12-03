@@ -4,9 +4,8 @@
 // Everything is empty / 0 until the cameras send real data.
 // =========================================================
 
-// The store and the manager shown in the header
+// The store shown in the header.
 const STORE_NAME = "Eindhoven Store";
-const MANAGER = { name: "Alex Morgan", initials: "AM", role: "Store Manager" };  // example name
 
 // The employees
 const EMPLOYEES = [
