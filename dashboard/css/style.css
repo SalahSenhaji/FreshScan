@@ -815,3 +815,175 @@ summary {
 
 .stack { min-height: 3px; background-color: #376641; }   /* thin line when the bar is 0 */
 .filterbar .outline-button { margin-top: 0; height: 46px; }
+
+
+/* =========================================================
+   LOGIN PAGE
+   ========================================================= */
+.login-body { min-height: 100vh; }
+
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top left: the green cloud with the logo */
+.login-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 720px;        /* size of the cloud */
+  max-width: 90vw;
+}
+.login-cloud {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.login-logo {
+  position: absolute;
+  left: 60px;
+  top: 30px;
+  font-size: 64px;
+  margin: 0;
+}
+.login-sub {
+  position: absolute;
+  left: 66px;
+  top: 125px;
+  margin: 0;
+}
+
+/* Under the cloud: welcome text on the left, form on the right */
+.login-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  width: 100%;
+  max-width: 1300px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 40px 60px 90px 60px;
+}
+
+.login-welcome { flex: 1; padding-top: 280px; }   /* always start under the cloud (cloud is about 255px high) */
+
+.welcome-title {
+  font-size: 44px;
+  color: #2F5A37;
+  margin: 0 0 14px 0;
+  max-width: 520px;
+}
+.welcome-text {
+  font-size: 18px;
+  color: #2F5A37;
+  max-width: 480px;
+  line-height: 1.5;
+  margin: 0 0 30px 0;
+}
+
+.welcome-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.welcome-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background-color: #E9DABA;      /* same colour as the sidebar */
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  max-width: 420px;
+  font-weight: bold;
+  color: #2F5A37;
+}
+
+/* Right: the form */
+.login-side {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 40px;
+}
+.login-card h2 { font-size: 32px; margin-bottom: 4px; }
+.login-card .subtitle { margin-bottom: 24px; }
+
+.login-label {
+  display: block;
+  color: #376641;
+  font-weight: bold;
+  margin: 14px 0 6px 0;
+}
+.login-card input[type="text"],
+.login-card input[type="password"] {
+  width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid #376641;
+  border-radius: 10px;
+  background-color: white;
+  font-size: 16px;
+}
+
+.login-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.remember { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+.login-message {
+  min-height: 20px;
+  color: #A23434;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.login-button {
+  width: 100%;
+  justify-content: center;
+  height: 50px;
+  font-size: 17px;
+}
+
+.demo-note {
+  text-align: center;
+  margin-top: 18px;
+}
+
+/* Small screens: put the parts under each other */
+@media (max-width: 900px) {
+  .login-top { max-width: 100vw; }
+  .login-content { flex-direction: column; padding: 10px 24px 90px 24px; gap: 30px; }
+  .login-welcome { padding-top: 280px; }
+  .login-logo { left: 28px; font-size: 50px; }
+  .login-sub { left: 32px; top: 105px; }
+  .welcome-title { font-size: 32px; }
+}
+
+/* Log out button in the header */
+.logout-button {
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid #376641;
+  border-radius: 12px;
+  background: none;
+  color: #376641;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.logout-button:hover { background-color: #E0CFAA; }

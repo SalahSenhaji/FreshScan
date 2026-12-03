@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreshScan – Log in</title>
+  <!-- The logo font from Google Fonts (free) -->
+  <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-body">
+
+<div class="login-page">
+
+  <!-- ===== TOP LEFT: the green "cloud" with the logo (same style as the sidebar cloud) ===== -->
+  <header class="login-top">
+    <svg class="login-cloud" viewBox="0 0 1080 380">
+      <path transform="translate(0,10)" fill="#8DB04A" d="M0,0 H1060 A50,50 0 0 1 999,66 A42,42 0 0 1 942,116 A56,56 0 0 1 860,172 A45,45 0 0 1 789,210 A53,53 0 0 1 700,246 A39,39 0 0 1 633,266 A51,51 0 0 1 544,285 A42,42 0 0 1 470,295 A56,56 0 0 1 370,301 A45,45 0 0 1 290,299 A53,53 0 0 1 195,291 A39,39 0 0 1 125,280 A72,72 0 0 1 0,250 Z"/>
+      <path fill="#A8C95A" d="M0,0 H1060 A50,50 0 0 1 999,66 A42,42 0 0 1 942,116 A56,56 0 0 1 860,172 A45,45 0 0 1 789,210 A53,53 0 0 1 700,246 A39,39 0 0 1 633,266 A51,51 0 0 1 544,285 A42,42 0 0 1 470,295 A56,56 0 0 1 370,301 A45,45 0 0 1 290,299 A53,53 0 0 1 195,291 A39,39 0 0 1 125,280 A72,72 0 0 1 0,250 Z"/>
+    </svg>
+    <p class="logo login-logo">FreshScan</p>
+    <p class="sub-logo login-sub">Manager dashboard</p>
+  </header>
+
+  <div class="login-content">
+
+  <!-- ===== LEFT: welcome text ===== -->
+  <section class="login-welcome">
+    <h1 class="welcome-title">Fresh fruit on every shelf.</h1>
+    <p class="welcome-text">FreshScan cameras check the fruit on your shelves and tell your team what needs attention.</p>
+
+    <ul class="welcome-list">
+      <li><span class="icon">📷</span>Cameras watch the shelves all day</li>
+      <li><span class="icon">⚠️</span>See which fruit needs attention</li>
+      <li><span class="icon">✅</span>Follow every task until it is done</li>
+    </ul>
+  </section>
+
+  <!-- ===== RIGHT: the login form ===== -->
+  <section class="login-side">
+    <div class="card login-card">
+      <h2>Log in</h2>
+      <p class="subtitle">Welcome back! Log in to the manager dashboard.</p>
+
+      <label class="login-label" for="username">Email or employee ID</label>
+      <input type="text" id="username" placeholder="e.g. manager">
+
+      <label class="login-label" for="password">Password</label>
+      <input type="password" id="password" placeholder="Your password">
+
+      <div class="login-row">
+        <label class="remember"><input type="checkbox" id="remember"> Remember me</label>
+        <a class="link" href="#" onclick="forgotPassword()">Forgot password?</a>
+      </div>
+
+      <!-- Error or help messages appear here -->
+      <p class="login-message" id="login-message"></p>
+
+      <button class="green-button login-button" onclick="logIn()">Log in</button>
+
+      <p class="note demo-note">Prototype login: <b>manager</b> / <b>freshscan</b></p>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<div class="wave"></div>
+
+<script src="js/login.js"></script>
+</body>
+</html>
