@@ -35,7 +35,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   try {
     final response = await http.post(
-      Uri.parse('http://127.0.0.1:8000/api/auth/login'),
+      Uri.parse(
+  'https://freshscanapi-fsdfbeg9ancka8ff.norwayeast-01.azurewebsites.net/api/auth/login'
+),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'employee_id': employeeId,
