@@ -9,6 +9,7 @@ from routes.alerts import router as alerts_router
 from routes.catalog import router as catalog_router
 from routes.placements import router as placements_router
 from routes.health import router as health_router
+from routes.images import router as images_router
 
 app = FastAPI(title="FreshScan API")
 
@@ -25,6 +26,7 @@ app.include_router(catalog_router)
 app.include_router(placements_router)
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(images_router)
 
 
 @app.get("/")
