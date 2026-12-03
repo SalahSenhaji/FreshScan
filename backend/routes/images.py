@@ -31,5 +31,5 @@ async def upload_image_endpoint(file: UploadFile = File(...)):
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail="Failed to upload image"
-        ) from exc
+            detail= str(exc)
+        ) 
