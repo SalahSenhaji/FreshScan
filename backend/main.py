@@ -11,7 +11,6 @@ from routes.placements import router as placements_router
 from routes.health import router as health_router
 
 app = FastAPI(title="FreshScan API")
-Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
