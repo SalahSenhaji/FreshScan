@@ -11,11 +11,13 @@ class HomeScreen extends StatefulWidget {
   final String employeeName;
   final String accessToken;
 
+  // Creates the home screen for this employee.
   const HomeScreen({
     super.key,
     required this.employeeName,
     required this.accessToken,
   });
+  // Creates the state for the home screen.
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -26,12 +28,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
 List<FruitTask> allTasks = [];
 
+// Loads the tasks when the screen opens.
 @override
 void initState() {
   super.initState();
   loadTasks();
 }
 
+// Loads the alert tasks from the API.
 Future<void> loadTasks() async {
   try {
     final response = await http.get(
@@ -66,6 +70,7 @@ Future<void> loadTasks() async {
   }
 }
 
+  // Opens the task and refreshes the list if it changes.
   Future<void> openTaskDetails(FruitTask task) async {
   final result = await Navigator.push(
     context,
@@ -84,6 +89,7 @@ Future<void> loadTasks() async {
   }
 }
 
+  // Asks if the employee wants to log out.
   void showLogoutMenu() {
     showDialog(
       context: context,
@@ -96,6 +102,7 @@ Future<void> loadTasks() async {
             child: const Text('Cancel'),
           ),
           TextButton(
+            // Closes the session and goes back to login.
             onPressed: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -113,6 +120,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // Shows the open tasks on the home tab.
   Widget buildMainPageTab() {
     List<FruitTask> activeTasks =
         allTasks.where((task) => !task.isDone).toList();
@@ -315,6 +323,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // Shows the task history and its filters.
   Widget buildHistoryTab() {
     final today = DateTime.now();
 
@@ -382,6 +391,7 @@ Future<void> loadTasks() async {
                       DropdownMenuItem(value: 'Today', child: Text('Today')),
                       DropdownMenuItem(value: 'All', child: Text('All')),
                     ],
+                    // Changes the filter for the task history.
                     onChanged: (value) {
                       setState(() {
                         historyFilter = value ?? 'Today';
@@ -562,6 +572,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // Builds the home screen and the bottom menu.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -575,6 +586,7 @@ Future<void> loadTasks() async {
             backgroundColor: AppColors.cardSurface,
             selectedItemColor: AppColors.forestGreen,
             unselectedItemColor: AppColors.textMuted,
+            // Switches to the selected tab.
             onTap: (index) {
               setState(() {
                 currentTabIndex = index;

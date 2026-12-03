@@ -6,6 +6,7 @@ from urllib.error import HTTPError
 BASE_URL = "http://127.0.0.1:8000"
 
 
+# Sends a test request to the API.
 def request(method, endpoint, data=None):
     body = json.dumps(data).encode() if data is not None else None
 
@@ -26,11 +27,13 @@ def request(method, endpoint, data=None):
         )
 
 
+# Stops the test when a check fails.
 def check(condition, message):
     assert condition, message
     print(f"[OK] {message}")
 
 
+# Tests how products are placed and replaced.
 def main():
     # Find the active placement
     code, placements = request(

@@ -33,12 +33,14 @@ using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 
 // Scale helper to convert logical scaler values to physical using passed in
 // scale factor
+// Scales a size for the screen.
 int Scale(int source, double scale_factor) {
   return static_cast<int>(source * scale_factor);
 }
 
 // Dynamically loads the |EnableNonClientDpiScaling| from the User32 module.
 // This API is only needed for PerMonitor V1 awareness mode.
+// Turns on window scaling if Windows supports it.
 void EnableFullDpiSupportIfAvailable(HWND hwnd) {
   HMODULE user32_module = LoadLibraryA("User32.dll");
   if (!user32_module) {
@@ -61,6 +63,7 @@ class WindowClassRegistrar {
   ~WindowClassRegistrar() = default;
 
   // Returns the singleton registrar instance.
+  // Gets the shared window class registrar.
   static WindowClassRegistrar* GetInstance() {
     if (!instance_) {
       instance_ = new WindowClassRegistrar();
@@ -86,6 +89,7 @@ class WindowClassRegistrar {
 
 WindowClassRegistrar* WindowClassRegistrar::instance_ = nullptr;
 
+// Registers the window class if needed.
 const wchar_t* WindowClassRegistrar::GetWindowClass() {
   if (!class_registered_) {
     WNDCLASS window_class{};
@@ -106,20 +110,24 @@ const wchar_t* WindowClassRegistrar::GetWindowClass() {
   return kWindowClassName;
 }
 
+// Unregisters the window class.
 void WindowClassRegistrar::UnregisterWindowClass() {
   UnregisterClass(kWindowClassName, nullptr);
   class_registered_ = false;
 }
 
+// Counts this window as open.
 Win32Window::Win32Window() {
   ++g_active_window_count;
 }
 
+// Updates the window count and closes the window.
 Win32Window::~Win32Window() {
   --g_active_window_count;
   Destroy();
 }
 
+// Creates the native Windows window.
 bool Win32Window::Create(const std::wstring& title,
                          const Point& origin,
                          const Size& size) {
@@ -149,11 +157,13 @@ bool Win32Window::Create(const std::wstring& title,
   return OnCreate();
 }
 
+// Shows the window.
 bool Win32Window::Show() {
   return ShowWindow(window_handle_, SW_SHOWNORMAL);
 }
 
 // static
+// Sends Windows messages to the right window.
 LRESULT CALLBACK Win32Window::WndProc(HWND const window,
                                       UINT const message,
                                       WPARAM const wparam,
@@ -174,6 +184,7 @@ LRESULT CALLBACK Win32Window::WndProc(HWND const window,
 }
 
 LRESULT
+// Handles messages like resizing and closing.
 Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
                             WPARAM const wparam,
@@ -221,6 +232,7 @@ Win32Window::MessageHandler(HWND hwnd,
   return DefWindowProc(window_handle_, message, wparam, lparam);
 }
 
+// Closes the native window and cleans up.
 void Win32Window::Destroy() {
   OnDestroy();
 
@@ -233,11 +245,13 @@ void Win32Window::Destroy() {
   }
 }
 
+// Finds the window object for a Windows handle.
 Win32Window* Win32Window::GetThisFromHandle(HWND const window) noexcept {
   return reinterpret_cast<Win32Window*>(
       GetWindowLongPtr(window, GWLP_USERDATA));
 }
 
+// Places the Flutter view inside the window.
 void Win32Window::SetChildContent(HWND content) {
   child_content_ = content;
   SetParent(content, window_handle_);
@@ -249,29 +263,35 @@ void Win32Window::SetChildContent(HWND content) {
   SetFocus(child_content_);
 }
 
+// Gets the area inside the window.
 RECT Win32Window::GetClientArea() {
   RECT frame;
   GetClientRect(window_handle_, &frame);
   return frame;
 }
 
+// Returns the native window handle.
 HWND Win32Window::GetHandle() {
   return window_handle_;
 }
 
+// Sets whether closing the window quits the app.
 void Win32Window::SetQuitOnClose(bool quit_on_close) {
   quit_on_close_ = quit_on_close;
 }
 
+// Lets a subclass set up the window.
 bool Win32Window::OnCreate() {
   // No-op; provided for subclasses.
   return true;
 }
 
+// Lets a subclass clean up its window.
 void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
 }
 
+// Updates the window to match the Windows theme.
 void Win32Window::UpdateTheme(HWND const window) {
   DWORD light_mode;
   DWORD light_mode_size = sizeof(light_mode);

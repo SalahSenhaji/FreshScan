@@ -11,6 +11,7 @@ router = APIRouter(tags=["Catalog"])
 
 
 # Get all products
+# Lists the products.
 @router.get("/api/products")
 def get_products(db: Session = Depends(get_db)):
     return db.scalars(
@@ -19,6 +20,7 @@ def get_products(db: Session = Depends(get_db)):
 
 
 # Get all shelves
+# Lists the shelves.
 @router.get("/api/shelves")
 def get_shelves(db: Session = Depends(get_db)):
     return db.scalars(
@@ -27,6 +29,7 @@ def get_shelves(db: Session = Depends(get_db)):
 
 
 # Get zones, optionally filtered by shelf
+# Lists the zones that match the filters.
 @router.get("/api/zones")
 def get_zones(
     shelf_id: int | None = Query(default=None, gt=0),
@@ -47,6 +50,7 @@ def get_zones(
 
 
 # Get cameras, optionally filtered by shelf
+# Lists the cameras that match the filters.
 @router.get("/api/cameras")
 def get_cameras(
     shelf_id: int | None = Query(default=None, gt=0),

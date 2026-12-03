@@ -4,11 +4,14 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+// Keeps the Flutter project for this window.
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
+// Cleans up when the Flutter window is deleted.
 FlutterWindow::~FlutterWindow() {}
 
+// Starts Flutter inside the Windows window.
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
@@ -27,6 +30,7 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Shows the window when Flutter draws the first frame.
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -39,6 +43,7 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+// Releases Flutter when the window closes.
 void FlutterWindow::OnDestroy() {
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -48,6 +53,7 @@ void FlutterWindow::OnDestroy() {
 }
 
 LRESULT
+// Passes Windows messages to Flutter.
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {

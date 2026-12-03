@@ -12,6 +12,7 @@ for (let i = 0; i < EVENTS.length; i++) {
 }
 
 // Count tasks with a certain status
+// Counts the tasks with this status.
 function countTasks(status) {
   let count = 0;
   for (let i = 0; i < tasks.length; i++) {
@@ -95,6 +96,7 @@ for (let i = 0; i < EMPLOYEES.length; i++) {
   filter.innerHTML = filter.innerHTML + '<option value="' + EMPLOYEES[i].name + '">' + EMPLOYEES[i].name + "</option>";
 }
 
+// Shows the employee tasks on screen.
 function showTasks() {
   let chosen = document.getElementById("employee-filter").value;
   let rows = "";

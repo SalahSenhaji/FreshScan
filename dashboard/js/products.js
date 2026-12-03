@@ -8,6 +8,7 @@
 const PRODUCTS_API_BASE = 'http://127.0.0.1:8000';
 let shelfRows = [];
 
+// Makes text safe to show in HTML.
 function escapeProductHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (character) => ({
         '&': '&amp;',
@@ -20,6 +21,7 @@ function escapeProductHtml(value) {
 
 // FastAPI currently returns arrays. This also tolerates common
 // wrapper shapes if the API contract changes in the future.
+// Gets the list from an API response.
 function productsApiArray(payload, endpoint) {
     if (Array.isArray(payload)) return payload;
     if (payload && Array.isArray(payload.value)) return payload.value;
@@ -28,6 +30,7 @@ function productsApiArray(payload, endpoint) {
     throw new Error(`${endpoint}: expected an array of records`);
 }
 
+// Loads data from the given API address.
 async function getProductsApi(endpoint) {
     const response = await fetch(`${PRODUCTS_API_BASE}${endpoint}`);
     if (!response.ok) {
@@ -36,6 +39,7 @@ async function getProductsApi(endpoint) {
     return productsApiArray(await response.json(), endpoint);
 }
 
+// Checks the alerts to find the shelf condition.
 function getShelfCondition(shelf) {
     if (shelf.openAlerts.some((alert) => alert.classification === 'Bad')) {
         return 'priority';
@@ -46,12 +50,14 @@ function getShelfCondition(shelf) {
     return 'clear';
 }
 
+// Turns the shelf condition into text.
 function getConditionText(condition) {
     if (condition === 'priority') return 'Priority Attention';
     if (condition === 'attention') return 'Attention Needed';
     return 'No Pending Alerts';
 }
 
+// Formats the inspection date for display.
 function formatInspectionDate(isoDate) {
     if (!isoDate) return 'No inspection recorded';
     const date = new Date(isoDate);
@@ -62,6 +68,7 @@ function formatInspectionDate(isoDate) {
     });
 }
 
+// Shows the shelf totals.
 function showSummary() {
     const shelfCount = shelfRows.length;
     const needsAttention = shelfRows.filter(
@@ -76,6 +83,7 @@ function showSummary() {
     document.getElementById('camera-count').textContent = zoneCount;
 }
 
+// Builds a card for one shelf.
 function makeShelfCard(shelf) {
     const condition = getShelfCondition(shelf);
     const counts = {
@@ -131,6 +139,7 @@ function makeShelfCard(shelf) {
     `;
 }
 
+// Shows the shelves that match the filters.
 function showShelves() {
     const shelfFilter = document.getElementById('shelf-filter').value;
     const conditionFilter = document.getElementById('condition-filter').value;
@@ -146,6 +155,7 @@ function showShelves() {
             : 'No shelves are registered in the database.'}</div>`;
 }
 
+// Fills the shelf dropdown.
 function setShelfFilterOptions() {
     const select = document.getElementById('shelf-filter');
     select.innerHTML = '<option value="all">All shelves</option>';
@@ -158,6 +168,7 @@ function setShelfFilterOptions() {
     }
 }
 
+// Loads the products, shelves, inspections, and alerts.
 async function loadProductsAndShelves() {
     try {
         const [products, shelves, zones, inspections, alerts] = await Promise.all([

@@ -7,6 +7,7 @@
 
 #include <iostream>
 
+// Opens a console for the app output.
 void CreateAndAttachConsole() {
   if (::AllocConsole()) {
     FILE *unused;
@@ -21,6 +22,7 @@ void CreateAndAttachConsole() {
   }
 }
 
+// Gets the arguments passed to the app.
 std::vector<std::string> GetCommandLineArguments() {
   // Convert the UTF-16 command line arguments to UTF-8 for the Engine to use.
   int argc;
@@ -41,6 +43,7 @@ std::vector<std::string> GetCommandLineArguments() {
   return command_line_arguments;
 }
 
+// Converts Windows text to UTF-8.
 std::string Utf8FromUtf16(const wchar_t* utf16_string) {
   if (utf16_string == nullptr) {
     return std::string();

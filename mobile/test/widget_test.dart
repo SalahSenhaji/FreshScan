@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:freshscan_app/main.dart';
 
+// Registers the basic Flutter widget test.
 void main() {
+  // Checks that tapping the button updates the counter.
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const FreshScanApp());

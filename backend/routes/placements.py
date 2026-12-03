@@ -26,6 +26,7 @@ class ReplacementInput(PlacementInput):
 
 
 # Get placement history for a zone
+# Lists the placements for a zone.
 @router.get("/{zone_id}/placements")
 def get_placements(
     zone_id: int = Path(gt=0),
@@ -48,6 +49,7 @@ def get_placements(
 
 
 # Register the first placement in a zone
+# Puts a product in an empty zone.
 @router.post("/{zone_id}/placements", status_code=201)
 def create_placement(
     data: PlacementInput,
@@ -110,6 +112,7 @@ def create_placement(
 
 
 # Close an old placement and start a new one
+# Closes the old placement and starts a new one.
 @router.post("/{zone_id}/replace", status_code=201)
 def replace_placement(
     data: ReplacementInput,

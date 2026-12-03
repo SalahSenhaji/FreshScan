@@ -25,6 +25,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
+# Checks the employee login and returns a token.
 @router.post("/login")
 def login(data: LoginRequest, db: Session = Depends(get_db)):
 
@@ -79,6 +80,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     }
 
 
+# Checks the token and loads the signed-in user.
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),

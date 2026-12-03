@@ -12,6 +12,7 @@ router = APIRouter(
 )
 
 
+# Checks that the database responds.
 @router.get("/database")
 def check_database(db: Session = Depends(get_db)):
     try:

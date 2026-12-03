@@ -20,6 +20,7 @@ router = APIRouter(
 
 
 # Get alerts from PostgreSQL
+# Lists the alerts that match the filters.
 @router.get("")
 def get_alerts(
     status: Literal["Pending", "Resolved"] | None = None,
@@ -78,6 +79,7 @@ def get_alerts(
 
 
 # Resolve an alert in PostgreSQL
+# Marks an alert as resolved by the signed-in user.
 @router.patch("/{alert_id}/resolve")
 def resolve_alert(
     alert_id: int = Path(gt=0),

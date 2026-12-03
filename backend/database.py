@@ -69,6 +69,7 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine)
 
 
+# Opens a database session and closes it when done.
 def get_db():
     db = SessionLocal()
 

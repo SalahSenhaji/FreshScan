@@ -7,6 +7,7 @@ let rowsToShow = 10;
 
 
 // ---------- 1. The 4 coloured number cards ----------
+// Shows the totals for each fruit condition.
 function showCounts() {
   let total = EVENTS.length;
   let good = countCondition("good");
@@ -22,6 +23,7 @@ function showCounts() {
 
 // ---------- 2. Filters ----------
 // Returns only the events that match the filters and the search box
+// Keeps the detections that match the filters.
 function getFilteredEvents() {
   let shelf = document.getElementById("shelf-filter").value;
   let condition = document.getElementById("condition-filter").value;
@@ -49,6 +51,7 @@ function getFilteredEvents() {
 
 
 // ---------- 3. The table ----------
+// Shows the filtered detections.
 function showEvents() {
   let events = getFilteredEvents();
   let rows = "";
@@ -86,6 +89,7 @@ function showEvents() {
 }
 
 // "Show more" button: show 10 more rows
+// Shows more detections in the list.
 function showMore() {
   rowsToShow = rowsToShow + 10;
   showEvents();
@@ -94,6 +98,7 @@ function showMore() {
 
 // ---------- 4. Export button: download the table as a CSV file ----------
 // A CSV file is a simple text file that Excel can open.
+// Downloads the filtered detections as a CSV file.
 function exportCSV() {
   let events = getFilteredEvents();
 

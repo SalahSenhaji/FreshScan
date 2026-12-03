@@ -12,6 +12,7 @@ class FruitTask {
   bool isDone;
   String note;
 
+  // Creates a task with its fruit and alert details.
   FruitTask({
     required this.id,
     required this.product,
@@ -26,6 +27,7 @@ class FruitTask {
   });
 
   // Convert an API alert into a FruitTask
+  // Makes a task from the API data.
   factory FruitTask.fromJson(Map<String, dynamic> json) {
     final classification = json['classification'] as String;
     final isBad = classification == 'Bad';

@@ -16,6 +16,7 @@ from db_models import (
 BASE_URL = "http://127.0.0.1:8000"
 
 
+# Sends a test request to the API.
 def api(method, path, payload=None):
     data = (
         json.dumps(payload).encode("utf-8")
@@ -36,6 +37,7 @@ def api(method, path, payload=None):
         return error.code
 
 
+# Stops the test when a check fails.
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -43,6 +45,7 @@ def check(condition, message):
     print(f"[OK] {message}")
 
 
+# Finds the active placement for a zone.
 def get_active_placement(db, zone_id):
     db.expire_all()
 
@@ -54,6 +57,7 @@ def get_active_placement(db, zone_id):
     )
 
 
+# Finds the alerts for a placement.
 def get_alerts(db, placement_id):
     db.expire_all()
 
@@ -69,6 +73,7 @@ def get_alerts(db, placement_id):
     ).all()
 
 
+# Tests the full placement and alert flow.
 def run_test():
     db = SessionLocal()
     shelf_id = None

@@ -6,6 +6,7 @@ from urllib.request import urlopen
 BASE_URL = "http://127.0.0.1:8000"
 
 
+# Calls the API and checks the expected status.
 def get(path, expected=200):
     try:
         with urlopen(BASE_URL + path, timeout=10) as response:
@@ -28,6 +29,7 @@ def get(path, expected=200):
     return data
 
 
+# Runs the basic API checks.
 def main():
     # Test database connection
     health = get("/api/health/database")

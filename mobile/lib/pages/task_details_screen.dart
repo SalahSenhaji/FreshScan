@@ -9,12 +9,14 @@ class TaskDetailsScreen extends StatelessWidget {
   final FruitTask task;
   final String accessToken;
 
+  // Creates the details screen for a task.
   const TaskDetailsScreen({
     super.key,
     required this.task,
     required this.accessToken,
   });
 
+  // Shows a row with an icon, a label, and a value.
   Widget buildInfoRow(IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -49,6 +51,7 @@ class TaskDetailsScreen extends StatelessWidget {
   }
 
   // Resolve the alert in PostgreSQL through FastAPI
+  // Asks the API to mark this task as done.
   Future<void> resolveTask(BuildContext context) async {
     try {
       final response = await http.patch(
@@ -76,6 +79,7 @@ class TaskDetailsScreen extends StatelessWidget {
     }
   }
 
+  // Shows the task details and the button to finish it.
   @override
   Widget build(BuildContext context) {
     bool isHigh = task.priority == 'High';

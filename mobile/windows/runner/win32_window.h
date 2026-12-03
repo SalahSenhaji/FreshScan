@@ -15,12 +15,14 @@ class Win32Window {
   struct Point {
     unsigned int x;
     unsigned int y;
+    // Stores the window position.
     Point(unsigned int x, unsigned int y) : x(x), y(y) {}
   };
 
   struct Size {
     unsigned int width;
     unsigned int height;
+    // Stores the window width and height.
     Size(unsigned int width, unsigned int height)
         : width(width), height(height) {}
   };

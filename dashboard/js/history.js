@@ -9,6 +9,7 @@ let rowsToShow = 20;     // "Show more" adds 20
 
 // ---------- 1. Filters ----------
 // Returns only the observations that match all filters and the search box
+// Keeps the detections that match the filters.
 function getFilteredEvents() {
     let period = document.getElementById("date-filter").value;
     let product = document.getElementById("product-filter").value;
@@ -38,6 +39,7 @@ function getFilteredEvents() {
 
 
 // ---------- 2. Show the cards and the table / timeline ----------
+// Shows the detection history.
 function showHistory() {
     let list = getFilteredEvents();
 
@@ -106,6 +108,7 @@ function showHistory() {
 
 // ---------- 3. Buttons ----------
 // Table / Timeline buttons
+// Switches the way history is shown.
 function setView(newView) {
     view = newView;
     document.getElementById("table-button").className = "";
@@ -114,17 +117,20 @@ function setView(newView) {
     showHistory();
 }
 
+// Shows more detections.
 function showMore() {
     rowsToShow = rowsToShow + 20;
     showHistory();
 }
 
+// Downloads the history as a CSV file.
 function exportHistory() {
     downloadCSV(getFilteredEvents(), "freshscan-detection-history.csv");
 }
 
 
 // A small escape helper because the dashboard uses innerHTML to draw its table.
+// Makes text safe to show in HTML.
 function escapeHistoryText(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -132,8 +138,10 @@ function escapeHistoryText(value) {
 }
 
 // Convert the inspection's timestamp into the browser's local date and time.
+// Turns an inspection time into a local date.
 function localInspectionDate(isoDate) {
     const date = new Date(isoDate);
+    // Adds a zero to single digits.
     const pad = (number) => String(number).padStart(2, "0");
     return {
         date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
@@ -143,6 +151,7 @@ function localInspectionDate(isoDate) {
 }
 
 // Detection History shows ALL inspections. Alert status is looked up separately.
+// Loads inspections and alerts from the API.
 async function loadDetectionHistory() {
     const apiBase = "http://127.0.0.1:8000";
 

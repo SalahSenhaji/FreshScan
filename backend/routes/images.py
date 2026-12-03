@@ -7,6 +7,7 @@ router = APIRouter(
 )
 
 
+# Checks and uploads an image.
 @router.post("/upload")
 async def upload_image_endpoint(file: UploadFile = File(...)):
     try:

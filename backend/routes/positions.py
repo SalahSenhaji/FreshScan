@@ -17,6 +17,7 @@ router = APIRouter(
 
 
 # Register a banana replacement
+# Marks a banana as replaced at this position.
 @router.post("/{position_id}/replace")
 def replace_banana(position_id: int = Path(gt=0)):
 

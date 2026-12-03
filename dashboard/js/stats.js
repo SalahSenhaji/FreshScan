@@ -16,36 +16,43 @@ let statsShelves = [];
 let statsZones = [];
 
 // Convert timestamps to a YYYY-MM-DD date in the browser's local timezone.
+// Turns a timestamp into a local date.
 function statsDateKey(timestamp) {
   if (!timestamp) return null;
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return null;
+  // Adds a zero to single digits.
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// Checks if the timestamp is in the chosen period.
 function statsInPeriod(timestamp) {
   const date = statsDateKey(timestamp);
   return date !== null && isInPeriod(date, String(periodDays));
 }
 
+// Makes text safe to show in HTML.
 function statsEscape(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
 
+// Looks up a product name by ID.
 function statsProductName(productId) {
   const product = statsProducts.find((item) => String(item.product_id) === String(productId));
   return product ? product.name : `Product #${productId ?? "unknown"}`;
 }
 
+// Finds the shelf for an inspection.
 function statsShelfForInspection(inspection) {
   const zone = statsZones.find((item) => String(item.zone_id) === String(inspection.zone_id));
   if (!zone) return null;
   return statsShelves.find((item) => String(item.shelf_id) === String(zone.shelf_id)) ?? null;
 }
 
+// Shows a loading or error message.
 function statsSetLoadMessage(message, isError = false) {
   const el = document.getElementById("stats-api-status");
   if (el) {
@@ -54,6 +61,7 @@ function statsSetLoadMessage(message, isError = false) {
   }
 }
 
+// Clears the numbers when the data is missing.
 function statsSetMissing() {
   for (const id of ["fruits-inspected", "moved-discount", "removed-sale", "completion-rate"]) {
     document.getElementById(id).textContent = "—";
@@ -65,6 +73,7 @@ function statsSetMissing() {
 
 // Keep the report's time window explicit. Inspections are filtered by
 // inspected_at; completed alerts are counted by resolved_at.
+// Shows the numbers and charts for the chosen period.
 function showStats() {
   if (!statsLoaded) return;
 
@@ -152,6 +161,7 @@ function showStats() {
     `<tr class="total-row"><td colspan="2">Total</td><td>${totalMedium}</td><td>${totalBad}</td></tr>`;
 }
 
+// Changes the time period for the stats.
 function setPeriod(days) {
   if (days !== 7 && days !== 30) return;
   periodDays = days;
@@ -160,6 +170,7 @@ function setPeriod(days) {
   showStats();
 }
 
+// Formats one value for the CSV file.
 function statsCsvCell(value) {
   let content = String(value ?? "");
   // Prevent spreadsheet formula injection when a CSV is opened in Excel.
@@ -167,6 +178,7 @@ function statsCsvCell(value) {
   return '"' + content.replace(/"/g, '""') + '"';
 }
 
+// Downloads the stats as a CSV file.
 function exportReport() {
   if (!statsLoaded) {
     statsSetLoadMessage("Load the API data before exporting a report.", true);
@@ -206,6 +218,7 @@ function exportReport() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Loads the data used on the stats page.
 async function loadStatsFromApi() {
   statsSetLoadMessage("Loading statistics from FastAPI...");
   for (const id of ["fruits-inspected", "moved-discount", "removed-sale", "completion-rate"]) {

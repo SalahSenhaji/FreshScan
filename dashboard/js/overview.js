@@ -15,11 +15,14 @@ let overviewAlerts = [];
 let overviewInspectionsById = new Map();
 let overviewProductNames = new Map();
 
+// Formats a date for the overview.
 function overviewLocalDate(date) {
+    // Adds a zero to single digits.
     const pad = (value) => String(value).padStart(2, "0");
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// Makes text safe to show in HTML.
 function overviewEscape(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
         "&": "&amp;",
@@ -30,6 +33,7 @@ function overviewEscape(value) {
     })[character]);
 }
 
+// Updates the labels to match the numbers shown.
 function overviewSetHonestLabels() {
     // The API records inspections, not the current number of visible fruits.
     const cards = document.querySelectorAll(".cards-4 .number-card");
@@ -50,6 +54,7 @@ function overviewSetHonestLabels() {
         "Figures are based on recorded inspections and alerts, not live fruit counts";
 }
 
+// Fills the product dropdown.
 function overviewFillProductFilter() {
     const filter = document.getElementById("fruit-filter");
     filter.replaceChildren(new Option("All fruits", "all"));
@@ -65,6 +70,7 @@ function overviewFillProductFilter() {
 }
 
 // Called by the Fruit dropdown in index.html.
+// Shows the overview numbers and recent alerts.
 function showOverview() {
     const selectedProduct = document.getElementById("fruit-filter").value;
     const inspections = overviewInspections.filter((inspection) =>
@@ -148,6 +154,7 @@ function showOverview() {
         '<tr><td colspan="6" class="empty-text">No quality alerts yet.</td></tr>';
 }
 
+// Loads the data for the overview.
 async function loadOverview() {
     try {
         const [inspectionsResponse, alertsResponse] = await Promise.all([

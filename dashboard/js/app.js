@@ -3,6 +3,7 @@
    Plain JavaScript, no libraries. Pages are rendered from the
    data in data.js and switched with the URL hash (#overview …)
    ========================================================== */
+// Sets up the dashboard and its page controls.
 (() => {
   'use strict';
 
@@ -40,6 +41,7 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   };
+  // Builds an icon for the page.
   const icon = (name, cls = '') => `<span class="ic ${cls}"><svg viewBox="0 0 24 24">${ICONS[name] || ''}</svg></span>`;
 
   /* ---------- Labels ---------- */
@@ -61,17 +63,26 @@
   };
 
   /* ---------- Helpers ---------- */
+  // Finds the first element that matches.
   const $ = sel => document.querySelector(sel);
+  // Adds a zero to single digits.
   const pad = n => String(n).padStart(2, '0');
+  // Shows seconds as hours, minutes, and seconds.
   const hms = s => s == null ? '–' : `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  // Shows seconds as hours and minutes.
   const hm = s => s == null ? '–' : hms(s).slice(0, 5);
+  // Works out the percentage.
   const pct = (v, t) => t ? Math.round(v / t * 1000) / 10 : 0;
+  // Makes text safe to show in HTML.
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Finds an employee by name.
   const empByName = name => EMPLOYEES.find(e => e.name === name);
+  // Keeps the detections that need attention.
   const flagged = () => EVENTS.filter(e => e.cond !== 'good');
   const today = new Date();
   const todayLabel = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+  // Draws a banana for the fruit condition.
   const banana = cond => {
     const fill = { good: '#F3C531', slight: '#E3B640', bad: '#7B5425' }[cond];
     const spots = cond === 'slight'
@@ -81,18 +92,26 @@
         : '';
     return `<svg class="banana" viewBox="0 0 50 26" aria-hidden="true"><path d="M5 6c5 12 24 16 40 5 1.2-.8 2 .3 1.2 1.2C34 25 9 22 3.5 8 3 6.5 4.4 4.8 5 6z" fill="${fill}" stroke="#5b3f17" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.5 5 5.5 6.3" stroke="#4a3313" stroke-width="2.2" stroke-linecap="round"/>${spots}</svg>`;
   };
+  // Builds a badge for the fruit condition.
   const condBadge = c => `<span class="badge ${COND[c].cls}">${icon(c === 'good' ? 'check' : 'alert', 'xs')}${COND[c].label}</span>`;
+  // Shows the fruit condition with a dot.
   const condDot = c => `<span class="cond-dot ${COND[c].cls}">${COND[c].label}</span>`;
+  // Shows what to do with the fruit.
   const actionCell = c => { const a = COND[c].action; return `<span class="action ${a}">${icon(ACTION[a].icon, 'sm')}${ACTION[a].label}</span>`; };
+  // Builds a badge for the task status.
   const statusBadge = s => `<span class="badge ${STATUS[s].cls}">${STATUS[s].icon ? icon(STATUS[s].icon, 'xs') : ''}${STATUS[s].label}</span>`;
+  // Shows the shelf name in a label.
   const shelfChip = s => `<span class="shelf-chip">${s}</span>`;
+  // Shows the fruit name and icon.
   const fruitCell = e => `<span class="fruit">${banana(e.cond)}${esc(e.fruit)}</span>`;
+  // Builds the options for a dropdown.
   const options = (list, value) => list.map(([v, l]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${l}</option>`).join('');
   const SHELF_OPTS = [['all', 'All shelves'], ...SHELVES.map(s => [s.id, 'Shelf ' + s.id])];
   const COND_OPTS = [['all', 'All conditions'], ['good', 'Good'], ['slight', 'Slightly bad'], ['bad', 'Too bad']];
   const STATUS_OPTS = [['all', 'All statuses'], ['pending', 'Pending'], ['progress', 'In progress'], ['completed', 'Completed'], ['none', 'No action needed']];
 
   /* ---------- Charts (SVG) ---------- */
+  // Draws a donut chart.
   function donut(parts, total, label, size = 240, width = 40) {
     const r = (size - width) / 2, c = 2 * Math.PI * r;
     let off = 0;
@@ -106,14 +125,18 @@
     return `<div class="donut" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}">${segs}</svg><div class="donut-center"><b>${total}</b><span>${label}</span></div></div>`;
   }
 
+  // Shows what the chart colors mean.
   function legend(parts, total) {
     return `<ul class="legend">${parts.map(p => `<li><i class="sw" style="background:${p.color}"></i>${p.label}<b>${p.value} (${Math.round(pct(p.value, total))}%)</b></li>`).join('')}</ul>`;
   }
 
+  // Draws a line chart.
   function lineChart(labels, values) {
     const W = 700, H = 310, pl = 46, pr = 18, pt = 14, pb = 36;
     const max = Math.max(50, Math.ceil(Math.max(...values) / 50) * 50);
+    // Finds the horizontal spot for a chart point.
     const x = i => pl + i * (W - pl - pr) / (labels.length - 1);
+    // Finds the vertical spot for a chart value.
     const y = v => pt + (H - pt - pb) * (1 - v / max);
     let grid = '';
     for (let v = 0; v <= max; v += max / 5) {
@@ -128,16 +151,19 @@
       <path d="M${pts.join(' L')}" fill="none" stroke="#376641" stroke-width="3.5" stroke-linejoin="round"/>${dots}${xl}</svg></div>`;
   }
 
+  // Draws a small trend line.
   function sparkline(values, color) {
     const W = 90, H = 26, max = Math.max(...values), min = Math.min(...values);
     const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 3 - ((v - min) / (max - min || 1)) * (H - 6)}`).join(' ');
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   }
 
+  // Draws a chart with stacked bars.
   function stackedBars(rows) {
     const W = 700, H = 320, pl = 46, pr = 18, pt = 14, pb = 36;
     const max = Math.max(50, Math.ceil(Math.max(...rows.map(r => r.good + r.slight + r.bad)) / 50) * 50);
     const bw = (W - pl - pr) / rows.length;
+    // Finds the vertical spot for a chart value.
     const y = v => pt + (H - pt - pb) * (1 - v / max);
     let grid = '';
     for (let v = 0; v <= max; v += max / 5) grid += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#E6DAC3"/><text x="${pl - 10}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
@@ -166,11 +192,13 @@
   };
   const PER_PAGE = 10;
 
+  // Reads the settings saved in this browser.
   function loadSettings() {
     const defaults = { push: true, email: false, sound: true, threshold: '3' };
     try { return { ...defaults, ...JSON.parse(localStorage.getItem('freshscan-settings') || '{}') }; }
     catch { return defaults; }
   }
+  // Saves the settings in this browser.
   function saveSettings() {
     try { localStorage.setItem('freshscan-settings', JSON.stringify(state.settings)); } catch { /* ignore */ }
   }
@@ -186,6 +214,7 @@
     settings:  { title: 'Settings', sub: 'Notifications and alert rules for this store', controls: [] },
   };
 
+  // Shows the header for the current page.
   function renderHeader(page) {
     const p = PAGES[page];
     const openCount = flagged().filter(e => e.status === 'pending').length;
@@ -206,6 +235,7 @@
   }
 
   /* ---------- Page: Overview ---------- */
+  // Builds the overview page.
   function pageOverview() {
     const fl = flagged();
     const q = { good: 0, slight: 0, bad: 0 };
@@ -260,14 +290,18 @@
   }
 
   /* ---------- Page: Products & Shelves ---------- */
+  // Works out the status of a shelf.
   const shelfStatus = s => (s.good + s.discount + s.remove === 0 ? 'nodata' : s.remove >= Number(state.settings.threshold) ? 'urgent' : 'good');
 
+  // Builds a bar for the fruit counts.
   function stackBar(g, d, r) {
     const t = g + d + r || 1;
+    // Builds one part of the bar.
     const seg = (v, c) => { const p = Math.round(v / t * 100); return v ? `<div class="seg ${c}" style="flex:${v}" title="${p}%">${p >= 8 ? p + '%' : ''}</div>` : ''; };
     return `<div class="stack">${seg(g, 'good')}${seg(d, 'warn')}${seg(r, 'bad')}</div>`;
   }
 
+  // Builds the products and shelves page.
   function pageProducts() {
     const list = SHELVES.filter(s => (state.shelfLoc === 'all' || s.id === state.shelfLoc) && (state.shelfQ === 'all' || shelfStatus(s) === state.shelfQ));
     const total = SHELVES.reduce((a, s) => a + s.good + s.discount + s.remove, 0);
@@ -319,6 +353,7 @@
   }
 
   /* ---------- Page: General status ---------- */
+  // Keeps the detections that match the filters.
   function filteredEvents() {
     const f = state.st, q = f.q.trim().toLowerCase();
     return EVENTS.filter(e =>
@@ -328,6 +363,7 @@
       (!q || e.shelf.toLowerCase().includes(q) || (e.employee || '').toLowerCase().includes(q) || e.id.toLowerCase().includes(q)));
   }
 
+  // Builds the buttons for switching pages.
   function pager(total, page) {
     const n = Math.max(1, Math.ceil(total / PER_PAGE));
     const set = new Set([1, n, page - 1, page, page + 1]);
@@ -343,6 +379,7 @@
     return html + `<button class="pg" data-action="page" data-p="${page + 1}" ${page === n ? 'disabled' : ''} aria-label="Next">${icon('chevRight', 'sm')}</button>`;
   }
 
+  // Updates the list of detections.
   function renderEventsCard() {
     const list = filteredEvents();
     const n = Math.max(1, Math.ceil(list.length / PER_PAGE));
@@ -378,6 +415,7 @@
       <div class="pager-row"><span class="muted">Showing ${list.length ? start + 1 : 0}–${start + rows.length} of ${list.length} events</span><div class="pager">${pager(list.length, state.st.page)}</div></div>`;
   }
 
+  // Builds the detection status page.
   function pageStatus() {
     const c = { good: 0, slight: 0, bad: 0 };
     EVENTS.forEach(e => c[e.cond]++);
@@ -389,6 +427,7 @@
       ['tint-red', 'trash', c.bad, 'Too bad · remove', WEEK.map(d => d.bad), '#B94646', pct(c.bad, t) + '%'],
     ];
     const f = state.st;
+    // Builds a dropdown filter.
     const fbox = (label, key, opts) => `<label class="fbox"><small>${label}</small><select data-change="st-${key}">${options(opts, f[key])}</select>${icon('chevDown', 'chev')}</label>`;
     setTimeout(renderEventsCard);
     return `
@@ -407,6 +446,7 @@
       <div class="card" id="events-card"></div>`;
   }
 
+  // Downloads the filtered detections as a CSV.
   function exportCSV() {
     const rows = [['Event ID', 'Fruit', 'Shelf', 'Detected condition', 'Action', 'Assigned employee', 'Action status', 'Detected at', 'Confirmed at']];
     filteredEvents().forEach(e => rows.push([e.id, e.fruit, e.shelf, COND[e.cond].label, ACTION[COND[e.cond].action].label, e.employee || '', STATUS[e.status].label, hms(e.detected), e.confirmed ? hms(e.confirmed) : '']));
@@ -418,6 +458,7 @@
   }
 
   /* ---------- Page: Employees ---------- */
+  // Builds the employee tasks page.
   function pageEmployees() {
     const tasks = flagged().filter(e => e.employee);
     const done = tasks.filter(e => e.status === 'completed').length;
@@ -438,6 +479,7 @@
     const f = state.emp;
     const list = tasks.filter(e => (f.emp === 'all' || e.employee === f.emp) && (f.shelf === 'all' || e.shelf === f.shelf) && (f.cond === 'all' || e.cond === f.cond));
     const shown = list.slice(0, f.limit);
+    // Builds a dropdown for an employee filter.
     const sel = (key, opts) => `<label class="pill sm"><select data-change="emp-${key}">${options(opts, f[key])}</select>${icon('chevDown', 'xs chev')}</label>`;
     return `
       <div class="kpis five">${kpis.map(([ic, col, l, v]) => `
@@ -487,6 +529,7 @@
   }
 
   /* ---------- Page: Statistics & Reports ---------- */
+  // Builds the statistics page.
   function pageStats() {
     const fl = flagged();
     const done = fl.filter(e => e.confirmed);
@@ -534,6 +577,7 @@
   }
 
   /* ---------- Page: Help ---------- */
+  // Builds the help page.
   function pageHelp() {
     return `<div class="info-grid">
       <div class="card"><h2>How it works</h2><p>AI cameras above the produce racks take pictures 24/7 and a humidity sensor at the bottom of each rack measures the air. FreshScan classifies every fruit as <b>Good</b>, <b>Slightly bad</b> or <b>Too bad</b>.</p></div>
@@ -543,8 +587,10 @@
   }
 
   /* ---------- Page: Settings ---------- */
+  // Builds the settings page.
   function pageSettings() {
     const s = state.settings;
+    // Builds a switch for one setting.
     const sw = (key, title, text) => `<div class="setting"><div><b>${title}</b><p>${text}</p></div><label class="switch"><input type="checkbox" data-change="setting" data-key="${key}" ${s[key] ? 'checked' : ''}><span></span></label></div>`;
     return `<div class="card" style="max-width:820px">
       <h2 style="margin-bottom:8px">Notifications</h2>
@@ -559,8 +605,10 @@
 
   /* ---------- Router ---------- */
   const RENDER = { overview: pageOverview, products: pageProducts, status: pageStatus, employees: pageEmployees, stats: pageStats, help: pageHelp, settings: pageSettings };
+  // Gets the page name from the URL.
   const currentPage = () => { const p = location.hash.slice(1); return RENDER[p] ? p : 'overview'; };
 
+  // Shows the current page.
   function render() {
     const page = currentPage();
     closePopover();
@@ -572,6 +620,7 @@
 
   /* ---------- Popover (row menu + notifications) ---------- */
   const pop = $('#popover');
+  // Opens a small menu next to a button.
   function openPopover(target, html) {
     pop.innerHTML = html;
     pop.hidden = false;
@@ -580,9 +629,11 @@
     pop.style.top = (window.scrollY + r.bottom + 8) + 'px';
     pop.style.left = Math.max(8, window.scrollX + r.right - w) + 'px';
   }
+  // Closes the small menu.
   function closePopover() { pop.hidden = true; }
 
   /* ---------- Events ---------- */
+  // Handles clicks on the dashboard.
   document.addEventListener('click', ev => {
     const t = ev.target.closest('[data-action]');
     if (!t) { if (!ev.target.closest('#popover')) closePopover(); return; }
@@ -628,6 +679,7 @@
     }
   });
 
+  // Updates the page when a choice changes.
   document.addEventListener('change', ev => {
     const t = ev.target, c = t.dataset.change;
     if (!c) return;
@@ -645,10 +697,12 @@
     render();
   });
 
+  // Updates the search when the user types.
   document.addEventListener('input', ev => {
     if (ev.target.dataset.input === 'st-q') { state.st.q = ev.target.value; state.st.page = 1; renderEventsCard(); }
   });
 
+  // Changes pages when the URL changes.
   window.addEventListener('hashchange', () => {
     $('#sidebar').classList.remove('open');
     $('#backdrop').classList.remove('show');

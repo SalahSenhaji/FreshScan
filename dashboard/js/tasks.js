@@ -4,6 +4,7 @@
 // A task = an observation that is not fresh.
 // =========================================================
 
+// Shows the tasks on screen.
 function showTasks() {
   let period = document.getElementById("date-filter").value;
   let employeeFilter = document.getElementById("employee-filter").value;
@@ -95,6 +96,7 @@ function showTasks() {
 
 
 // ---------- Fetch actual alerts from FastAPI ----------
+// Makes text safe to show in HTML.
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -105,6 +107,7 @@ function escapeHtml(value) {
   })[character]);
 }
 
+// Loads the employee tasks from the API.
 async function loadEmployeeTasks() {
   const apiBase = "http://127.0.0.1:8000";
   const table = document.getElementById("tasks-table");
@@ -122,6 +125,7 @@ async function loadEmployeeTasks() {
     }
 
     const qualityMap = { Bad: "poor_quality", Medium: "reduced_quality" };
+    // Adds a zero to single digits.
     const pad = (number) => String(number).padStart(2, "0");
 
     const apiTasks = alerts.map((alert) => {
