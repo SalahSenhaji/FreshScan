@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from db_models import Alert, Camera, Inspection, Placement, Zone
 from models import InspectionInput
+from storage import get_image_url
 
 
 router = APIRouter(
@@ -29,7 +30,22 @@ def get_inspections(
         .limit(limit)
     )
 
-    return db.scalars(statement).all()
+    inspections = db.scalars(statement).all()
+    result = []
+    for item in inspections:
+        result.append({
+            "inspection_id": item.inspection_id,
+            "zone_id": item.zone_id,
+            "camera_id": item.camera_id,
+            "product_id": item.product_id,
+            "placement_id": item.placement_id,
+            "classification": item.classification,
+            "confidence_score": item.confidence_score,
+            "image_path": item.image_path,
+            "image_url": get_image_url(item.image_path) if item.image_path else None,
+            "inspected_at": item.inspected_at,
+        })
+    return result
 
 
 # Create an inspection for the active placement
@@ -85,7 +101,8 @@ def create_inspection(
             camera_id=camera.camera_id,
             product_id=placement.product_id,
             classification=inspection.classification,
-            confidence_score=inspection.confidence_score
+            confidence_score=inspection.confidence_score,
+            image_path=inspection.image_path
         )
 
         db.add(new_inspection)
@@ -123,7 +140,18 @@ def create_inspection(
 
         return {
             "message": "Inspection saved successfully",
-            "data": new_inspection,
+            "data": {
+                "inspection_id": new_inspection.inspection_id,
+                "zone_id": new_inspection.zone_id,
+                "camera_id": new_inspection.camera_id,
+                "product_id": new_inspection.product_id,
+                "placement_id": new_inspection.placement_id,
+                "classification": new_inspection.classification,
+                "confidence_score": new_inspection.confidence_score,
+                "image_path": new_inspection.image_path,
+                "image_url": get_image_url(new_inspection.image_path) if new_inspection.image_path else None,
+                "inspected_at": new_inspection.inspected_at,
+            },
             "alert_created": alert_created
         }
 
@@ -216,6 +244,11 @@ def get_latest_inspections(
             "classification": (
                 item.classification if item else None
             ),
+            "image_path": (item.image_path if item else None),
+            "image_url": (
+                get_image_url(item.image_path)
+                if item and item.image_path else None
+            ),
             "last_inspected_at": (
                 item.inspected_at if item else None
             ),
@@ -255,9 +288,25 @@ def get_inspections_by_zone(
         .limit(limit)
     ).all()
 
+    inspection_items = [
+        {
+            "inspection_id": item.inspection_id,
+            "zone_id": item.zone_id,
+            "camera_id": item.camera_id,
+            "product_id": item.product_id,
+            "placement_id": item.placement_id,
+            "classification": item.classification,
+            "confidence_score": item.confidence_score,
+            "image_path": item.image_path,
+            "image_url": get_image_url(item.image_path) if item.image_path else None,
+            "inspected_at": item.inspected_at,
+        }
+        for item in history
+    ]
+
     return {
         "zone_id": zone_id,
         "zone_code": zone.zone_code,
         "total_inspections": total,
-        "inspections": history
+        "inspections": inspection_items
     }
