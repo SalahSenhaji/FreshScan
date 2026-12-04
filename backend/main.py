@@ -15,7 +15,7 @@ app = FastAPI(title="FreshScan API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1):\d+$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://.*$",
     allow_credentials=False,
     allow_methods=["GET", "POST","PATCH", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
