@@ -6,6 +6,7 @@ void main() {
   runApp(const FreshScanApp());
 }
 
+// Root widget that sets the FreshScan theme and opens the login screen
 class FreshScanApp extends StatelessWidget {
   const FreshScanApp({super.key});
 

@@ -15,6 +15,7 @@ class TaskDetailsScreen extends StatelessWidget {
     required this.accessToken,
   });
 
+  // Reusable row widget to display each alert detail with an icon
   Widget buildInfoRow(IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -84,6 +85,7 @@ class TaskDetailsScreen extends StatelessWidget {
       backgroundColor: AppColors.creamBackground,
       body: Column(
         children: [
+          // Top header bar with back navigation button
           Container(
             width: double.infinity,
             padding: const EdgeInsets.only(
@@ -157,6 +159,7 @@ class TaskDetailsScreen extends StatelessWidget {
                     task.suggestedAction,
                   ),
                   const Spacer(),
+                  // Reminder that employees always verify fruit quality before taking action
                   const Text(
                     'Visual check only — employee verifies before action.',
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),

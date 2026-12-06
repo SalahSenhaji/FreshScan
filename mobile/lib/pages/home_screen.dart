@@ -1,11 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import '../theme/app_colors.dart';
 import '../models/fruit_task.dart';
 import 'login_screen.dart';
 import 'task_details_screen.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 class HomeScreen extends StatefulWidget {
   final String employeeName;
@@ -16,74 +18,173 @@ class HomeScreen extends StatefulWidget {
     required this.employeeName,
     required this.accessToken,
   });
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // Navigation, filter, and notification toggle state
   int currentTabIndex = 0;
   String historyFilter = 'Today';
+  bool notificationsEnabled = true;
 
-List<FruitTask> allTasks = [];
+  List<FruitTask> allTasks = [];
+  // Track which alerts already triggered a phone notification
+  final Set<String> notifiedTaskIds = {};
+  final FlutterLocalNotificationsPlugin notificationsPlugin =
+      FlutterLocalNotificationsPlugin();
+  Timer? refreshTimer;
 
-@override
-void initState() {
-  super.initState();
-  loadTasks();
-}
+  @override
+  void initState() {
+    super.initState();
+    // Set up local phone notifications and refresh alerts every 15 seconds
+    initNotifications();
+    loadTasks();
+    refreshTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => loadTasks(silentError: true),
+    );
+  }
 
-Future<void> loadTasks() async {
-  try {
-    final response = await http.get(
-      Uri.parse('http://127.0.0.1:8000/api/alerts'),
+  @override
+  void dispose() {
+    // Stop the periodic refresh timer when leaving the screen
+    refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  // Initialize local notification plugin and ask for phone permission
+  Future<void> initNotifications() async {
+    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const iosSettings = DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
+    const settings = InitializationSettings(
+      android: androidSettings,
+      iOS: iosSettings,
     );
 
-    if (response.statusCode != 200) {
-      throw Exception('Failed to load alerts: ${response.statusCode}');
+    await notificationsPlugin.initialize(settings: settings);
+
+    await notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  }
+
+  // Show a real local notification on the phone for a new shelf alert
+  Future<void> sendPhoneNotification(FruitTask task) async {
+    if (!notificationsEnabled) return;
+
+    const androidDetails = AndroidNotificationDetails(
+      'freshscan_alerts',
+      'FreshScan Shelf Alerts',
+      channelDescription: 'Notifications for fruit freshness shelf alerts',
+      importance: Importance.max,
+      priority: Priority.high,
+    );
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: DarwinNotificationDetails(),
+    );
+
+    final int notifId = int.tryParse(task.id) ?? task.id.hashCode;
+
+    await notificationsPlugin.show(
+      id: notifId,
+      title: 'FreshScan: ${task.suggestedAction}',
+      body: '${task.location} · ${task.product} (${task.condition})',
+      notificationDetails: details,
+    );
+  }
+
+  // Turn phone notifications on or off and cancel active alerts when muted
+  void toggleNotifications() {
+    setState(() {
+      notificationsEnabled = !notificationsEnabled;
+    });
+
+    if (!notificationsEnabled) {
+      notificationsPlugin.cancelAll();
     }
 
-    final List<dynamic> alerts = jsonDecode(response.body);
-
-    if (!mounted) return;
-
-    setState(() {
-      allTasks = alerts
-          .map((alert) => FruitTask.fromJson(
-                alert as Map<String, dynamic>,
-              ))
-          .toList();
-    });
-  } catch (e) {
-    debugPrint('Error loading alerts: $e');
-
-    if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not load alerts from the server.'),
+      SnackBar(
+        content: Text(
+          notificationsEnabled
+              ? 'Notifications turned ON'
+              : 'Notifications turned OFF',
+        ),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
-}
 
-  Future<void> openTaskDetails(FruitTask task) async {
-  final result = await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => TaskDetailsScreen(
-        task: task,
-        accessToken: widget.accessToken,
-      ),
-    ),
-  );
+  Future<void> loadTasks({bool silentError = false}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('http://127.0.0.1:8000/api/alerts'),
+      );
 
-  if (!mounted) return;
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load alerts: ${response.statusCode}');
+      }
 
-  if (result == true) {
-    await loadTasks();
+      final List<dynamic> alerts = jsonDecode(response.body);
+      final List<FruitTask> loadedTasks = alerts
+          .map((alert) => FruitTask.fromJson(alert as Map<String, dynamic>))
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        allTasks = loadedTasks;
+      });
+
+      // Send a phone notification only once for each new pending task
+      for (final task in loadedTasks) {
+        if (!task.isDone && !notifiedTaskIds.contains(task.id)) {
+          notifiedTaskIds.add(task.id);
+          await sendPhoneNotification(task);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading alerts: $e');
+
+      if (!mounted || silentError) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load alerts from the server.'),
+        ),
+      );
+    }
   }
-}
 
+  // Open task details screen and refresh the list if the task was resolved
+  Future<void> openTaskDetails(FruitTask task) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TaskDetailsScreen(
+          task: task,
+          accessToken: widget.accessToken,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      await loadTasks();
+    }
+  }
+
+  // Confirm logout before returning to the login screen
   void showLogoutMenu() {
     showDialog(
       context: context,
@@ -113,6 +214,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // Main page tab showing pending shelf alerts and notification toggle
   Widget buildMainPageTab() {
     List<FruitTask> activeTasks =
         allTasks.where((task) => !task.isDone).toList();
@@ -149,17 +251,32 @@ Future<void> loadTasks() async {
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.forestGreen, width: 1.5),
-                ),
-                child: const Icon(
-                  Icons.notifications_none,
-                  color: AppColors.forestGreen,
-                  size: 22,
+              // Clickable bell button to mute or unmute phone notifications
+              GestureDetector(
+                onTap: toggleNotifications,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: notificationsEnabled
+                        ? Colors.white
+                        : AppColors.doneCardSurface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: notificationsEnabled
+                          ? AppColors.forestGreen
+                          : AppColors.doneGrey,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Icon(
+                    notificationsEnabled
+                        ? Icons.notifications_active
+                        : Icons.notifications_off_outlined,
+                    color: notificationsEnabled
+                        ? AppColors.forestGreen
+                        : AppColors.doneGrey,
+                    size: 22,
+                  ),
                 ),
               ),
             ],
@@ -217,6 +334,7 @@ Future<void> loadTasks() async {
                     style: TextStyle(fontSize: 16, color: AppColors.textMuted),
                   ),
                 )
+              // List of pending tasks styled with priority colors and borders
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: activeTasks.length,
@@ -234,13 +352,28 @@ Future<void> loadTasks() async {
                               ? AppColors.highCardBg
                               : AppColors.mediumCardBg,
                           borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isHigh
+                                ? AppColors.highCardBorder
+                                : AppColors.mediumCardBorder,
+                            width: 1.8,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(10),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
+                              decoration: BoxDecoration(
+                                color: isHigh
+                                    ? AppColors.highBadgeBg
+                                    : AppColors.mediumBadgeBg,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -315,6 +448,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // History tab showing completed/in-progress counters and past alerts
   Widget buildHistoryTab() {
     final today = DateTime.now();
 
@@ -393,6 +527,7 @@ Future<void> loadTasks() async {
             ],
           ),
         ),
+        // Summary counters for completed and in-progress tasks
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
@@ -445,7 +580,7 @@ Future<void> loadTasks() async {
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.mediumCardBg,
+                    color: AppColors.mediumBadgeBg,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
@@ -562,6 +697,7 @@ Future<void> loadTasks() async {
     );
   }
 
+  // Switch between Main page and History tabs using the bottom navigation bar
   @override
   Widget build(BuildContext context) {
     return Scaffold(

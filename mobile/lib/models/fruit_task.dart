@@ -1,4 +1,5 @@
 
+// Data model representing a single shelf alert task for store employees
 class FruitTask {
   final String id;
   final String product;

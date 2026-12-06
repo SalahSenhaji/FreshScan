@@ -13,6 +13,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  // Input controllers and UI state for the login form
   final TextEditingController employeeIdController =
       TextEditingController(text: '');
   final TextEditingController passwordController = TextEditingController();
@@ -83,6 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
+  // Show info dialog since employee accounts are managed by the store manager
   void showForgotPasswordDialog() {
     showDialog(
       context: context,
@@ -107,6 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: AppColors.creamBackground,
       body: Column(
         children: [
+          // Top green FreshScan brand header
           Container(
             width: double.infinity,
             padding: const EdgeInsets.only(top: 52, left: 20, bottom: 18),
@@ -190,6 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
+                  // Password field with show/hide toggle
                   TextField(
                     controller: passwordController,
                     obscureText: hidePassword,
@@ -261,6 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
+                  // Primary login button
                   SizedBox(
                     width: double.infinity,
                     height: 54,
