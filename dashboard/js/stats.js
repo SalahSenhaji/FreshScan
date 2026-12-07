@@ -6,7 +6,6 @@
 // NOT on live fruit quantities or confirmed physical actions.
 // =========================================================
 
-const STATS_API_BASE = "http://127.0.0.1:8000";
 let periodDays = 7;
 let statsLoaded = false;
 let statsInspections = [];
@@ -18,7 +17,7 @@ let statsZones = [];
 // Convert timestamps to a YYYY-MM-DD date in the browser's local timezone.
 function statsDateKey(timestamp) {
   if (!timestamp) return null;
-  const date = new Date(timestamp);
+  const date = parseDashboardDate(timestamp);
   if (Number.isNaN(date.getTime())) return null;
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -26,7 +25,7 @@ function statsDateKey(timestamp) {
 
 function statsInPeriod(timestamp) {
   const date = statsDateKey(timestamp);
-  return date !== null && isInPeriod(date, String(periodDays));
+  return date !== null && date <= getDateText(0) && isInPeriod(date, String(periodDays));
 }
 
 function statsEscape(value) {
@@ -73,6 +72,11 @@ function showStats() {
   const resolved = statsAlerts.filter(
     (alert) => alert.status === "Resolved" && statsInPeriod(alert.resolved_at)
   );
+  const hasRecords = inspections.length > 0 || alertsCreated.length > 0 || resolved.length > 0;
+  statsSetLoadMessage(hasRecords
+    ? "Data from FastAPI. Includes development/test records."
+    : "No inspections or alert activity in the selected period.");
+
   const mediumResolved = resolved.filter((alert) => alert.classification === "Medium").length;
   const badResolved = resolved.filter((alert) => alert.classification === "Bad").length;
   const completedFromCreated = alertsCreated.filter((alert) => alert.status === "Resolved").length;
@@ -93,7 +97,11 @@ function showStats() {
       resolvedOnDay.filter((alert) => alert.classification === "Bad").length
     ];
   });
-  drawStackedChart("interventions-chart", days.labels, rows, [ORANGE, RED]);
+  if (resolved.length) {
+    drawStackedChart("interventions-chart", days.labels, rows, [ORANGE, RED]);
+  } else {
+    document.getElementById("interventions-chart").textContent = "No alerts were resolved in the selected period.";
+  }
 
   // 3. Percentage of inspections classified Medium or Bad, grouped by product.
   const productIds = new Set([
@@ -212,30 +220,22 @@ async function loadStatsFromApi() {
     document.getElementById(id).textContent = "…";
   }
   try {
-    const endpoints = ["inspections", "alerts", "products", "shelves", "zones"];
-    const responses = await Promise.all(endpoints.map((endpoint) =>
-      fetch(`${STATS_API_BASE}/api/${endpoint}`)
-    ));
-    for (let i = 0; i < responses.length; i++) {
-      if (!responses[i].ok) {
-        throw new Error(`${endpoints[i]} returned HTTP ${responses[i].status}`);
-      }
-    }
-    const payloads = await Promise.all(responses.map((response) => response.json()));
-    if (!payloads.every(Array.isArray)) {
-      throw new Error("Expected JSON arrays from FastAPI endpoints");
-    }
-    [statsInspections, statsAlerts, statsProducts, statsShelves, statsZones] = payloads;
+    [statsInspections, statsAlerts, statsProducts, statsShelves, statsZones] = await Promise.all([
+      getDashboardPages("/api/inspections"),
+      getDashboardPages("/api/alerts"),
+      getDashboardArray("/api/products"),
+      getDashboardArray("/api/shelves"),
+      getDashboardArray("/api/zones")
+    ]);
     statsLoaded = true;
     showStats();
     const bell = document.getElementById("bell-dot");
     if (bell) bell.style.display = statsAlerts.some((alert) => alert.status === "Pending") ? "block" : "none";
-    statsSetLoadMessage("Data from FastAPI. Includes development/test records.");
   } catch (error) {
     console.error("Could not load Statistics & Reports:", error);
     statsLoaded = false;
     statsSetMissing();
-    statsSetLoadMessage("Could not load statistics from FastAPI. Check the backend and browser console.", true);
+    statsSetLoadMessage("Could not load statistics from FastAPI. " + error.message, true);
   }
 }
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../theme/app_colors.dart';
 import 'home_screen.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import '../services/freshscan_api.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,75 +14,58 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   // Input controllers and UI state for the login form
-  final TextEditingController employeeIdController =
-      TextEditingController(text: '');
+  final TextEditingController employeeIdController = TextEditingController(
+    text: '',
+  );
   final TextEditingController passwordController = TextEditingController();
 
   bool hidePassword = true;
   bool rememberMe = true;
 
+  // Sign in through the configured FreshScan API.
   Future<void> handleLogin() async {
-  final employeeId = int.tryParse(employeeIdController.text.trim());
-  final password = passwordController.text;
+    final employeeId = int.tryParse(employeeIdController.text.trim());
+    final password = passwordController.text;
 
-  if (employeeId == null || password.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter a valid Employee ID and password.'),
-      ),
-    );
-    return;
-  }
+    if (employeeId == null || password.isEmpty) {
+      showLoginMessage('Please enter a valid Employee ID and password.');
+      return;
+    }
 
-  try {
-    final response = await http.post(
-      Uri.parse(
-  'https://freshscanapi-fsdfbeg9ancka8ff.norwayeast-01.azurewebsites.net/api/auth/login'
-),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'employee_id': employeeId,
-        'password': password,
-      }),
-    );
+    try {
+      final session = await FreshScanApi.shared.login(employeeId, password);
+      if (!mounted) return;
 
-    if (!mounted) return;
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final user = data['user'] as Map<String, dynamic>;
-      final accessToken = data['access_token'] as String;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => HomeScreen(
-          employeeName: user['full_name'] as String,
-          accessToken: accessToken,
-        ),
-      ),
-    );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            response.statusCode == 401
-                ? 'Invalid Employee ID or password.'
-                : 'Login failed (${response.statusCode}).',
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            employeeName: session.employeeName,
+            accessToken: session.accessToken,
           ),
         ),
       );
+    } on FreshScanHttpException catch (error) {
+      if (!mounted) return;
+      showLoginMessage(
+        error.statusCode == 401
+            ? 'Invalid Employee ID or password.'
+            : 'Login failed (${error.statusCode}).',
+      );
+    } on FormatException {
+      if (!mounted) return;
+      showLoginMessage('Invalid response from the server.');
+    } catch (_) {
+      if (!mounted) return;
+      showLoginMessage('Could not connect to the server.');
     }
-  } catch (e) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not connect to the server.'),
-      ),
-    );
   }
-}
+
+  // Show a message on the login screen.
+  void showLoginMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 
   // Show info dialog since employee accounts are managed by the store manager
   void showForgotPasswordDialog() {

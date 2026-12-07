@@ -106,26 +106,17 @@ function escapeHtml(value) {
 }
 
 async function loadEmployeeTasks() {
-  const apiBase = "http://127.0.0.1:8000";
   const table = document.getElementById("tasks-table");
   table.innerHTML = '<tr><td colspan="7">Loading alerts...</td></tr>';
 
   try {
-    const response = await fetch(`${apiBase}/api/alerts`);
-    if (!response.ok) {
-      throw new Error(`GET /api/alerts returned HTTP ${response.status}`);
-    }
-
-    const alerts = await response.json();
-    if (!Array.isArray(alerts)) {
-      throw new Error("Expected an array of alerts from FastAPI");
-    }
+    const alerts = await getDashboardPages("/api/alerts");
 
     const qualityMap = { Bad: "poor_quality", Medium: "reduced_quality" };
     const pad = (number) => String(number).padStart(2, "0");
 
     const apiTasks = alerts.map((alert) => {
-      const date = new Date(alert.created_at);
+      const date = parseDashboardDate(alert.created_at);
       if (Number.isNaN(date.getTime())) {
         throw new Error(`Invalid date for alert ${alert.alert_id}`);
       }
@@ -155,7 +146,7 @@ async function loadEmployeeTasks() {
         date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
         time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
         completedAt: alert.resolved_at
-          ? escapeHtml(new Date(alert.resolved_at).toLocaleString())
+          ? escapeHtml(parseDashboardDate(alert.resolved_at).toLocaleString())
           : ""
       };
     });

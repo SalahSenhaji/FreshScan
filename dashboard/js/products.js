@@ -5,7 +5,6 @@
 // physical fruit counts or live camera availability.
 // =========================================================
 
-const PRODUCTS_API_BASE = 'http://127.0.0.1:8000';
 let shelfRows = [];
 
 function escapeProductHtml(value) {
@@ -16,24 +15,6 @@ function escapeProductHtml(value) {
         '"': '&quot;',
         "'": '&#39;'
     })[character]);
-}
-
-// FastAPI currently returns arrays. This also tolerates common
-// wrapper shapes if the API contract changes in the future.
-function productsApiArray(payload, endpoint) {
-    if (Array.isArray(payload)) return payload;
-    if (payload && Array.isArray(payload.value)) return payload.value;
-    if (payload && Array.isArray(payload.items)) return payload.items;
-    if (payload && Array.isArray(payload.data)) return payload.data;
-    throw new Error(`${endpoint}: expected an array of records`);
-}
-
-async function getProductsApi(endpoint) {
-    const response = await fetch(`${PRODUCTS_API_BASE}${endpoint}`);
-    if (!response.ok) {
-        throw new Error(`${endpoint}: HTTP ${response.status}`);
-    }
-    return productsApiArray(await response.json(), endpoint);
 }
 
 function getShelfCondition(shelf) {
@@ -54,7 +35,7 @@ function getConditionText(condition) {
 
 function formatInspectionDate(isoDate) {
     if (!isoDate) return 'No inspection recorded';
-    const date = new Date(isoDate);
+    const date = parseDashboardDate(isoDate);
     if (Number.isNaN(date.getTime())) return 'Unknown date';
     return date.toLocaleString('en-GB', {
         day: 'numeric', month: 'short', year: 'numeric',
@@ -161,11 +142,11 @@ function setShelfFilterOptions() {
 async function loadProductsAndShelves() {
     try {
         const [products, shelves, zones, inspections, alerts] = await Promise.all([
-            getProductsApi('/api/products'),
-            getProductsApi('/api/shelves'),
-            getProductsApi('/api/zones'),
-            getProductsApi('/api/inspections'),
-            getProductsApi('/api/alerts')
+            getDashboardArray('/api/products'),
+            getDashboardArray('/api/shelves'),
+            getDashboardArray('/api/zones'),
+            getDashboardPages('/api/inspections'),
+            getDashboardPages('/api/alerts')
         ]);
 
         const productById = new Map(
@@ -184,10 +165,10 @@ async function loadProductsAndShelves() {
                 (alert) => zoneIds.has(Number(alert.zone_id)) && alert.status === 'Pending'
             );
             const datedInspections = shelfInspections.filter(
-                (inspection) => Number.isFinite(Date.parse(inspection.inspected_at))
+                (inspection) => Number.isFinite(parseDashboardDate(inspection.inspected_at).getTime())
             );
             const latestInspection = datedInspections.reduce((latest, item) =>
-                !latest || Date.parse(item.inspected_at) > Date.parse(latest.inspected_at)
+                !latest || parseDashboardDate(item.inspected_at) > parseDashboardDate(latest.inspected_at)
                     ? item : latest, null);
             const productNames = [...new Set(
                 shelfZones

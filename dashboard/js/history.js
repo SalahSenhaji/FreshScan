@@ -133,7 +133,7 @@ function escapeHistoryText(value) {
 
 // Convert the inspection's timestamp into the browser's local date and time.
 function localInspectionDate(isoDate) {
-    const date = new Date(isoDate);
+    const date = parseDashboardDate(isoDate);
     const pad = (number) => String(number).padStart(2, "0");
     return {
         date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
@@ -144,23 +144,11 @@ function localInspectionDate(isoDate) {
 
 // Detection History shows ALL inspections. Alert status is looked up separately.
 async function loadDetectionHistory() {
-    const apiBase = "http://127.0.0.1:8000";
-
     try {
-        const [inspectionResponse, alertResponse] = await Promise.all([
-            fetch(`${apiBase}/api/inspections`),
-            fetch(`${apiBase}/api/alerts`)
+        const [inspections, alerts] = await Promise.all([
+            getDashboardPages("/api/inspections"),
+            getDashboardPages("/api/alerts")
         ]);
-
-        if (!inspectionResponse.ok || !alertResponse.ok) {
-            throw new Error(`API response: inspections=${inspectionResponse.status}, alerts=${alertResponse.status}`);
-        }
-
-        const inspections = await inspectionResponse.json();
-        const alerts = await alertResponse.json();
-        if (!Array.isArray(inspections) || !Array.isArray(alerts)) {
-            throw new Error("Unexpected API response format: expected arrays");
-        }
 
         const alertsByInspection = new Map(
             alerts.map((alert) => [Number(alert.inspection_id), alert])
@@ -192,7 +180,7 @@ async function loadDetectionHistory() {
                 date: when.date,
                 time: when.time,
                 completedAt: alert?.resolved_at
-                    ? new Date(alert.resolved_at).toLocaleString()
+                    ? parseDashboardDate(alert.resolved_at).toLocaleString()
                     : "",
                 timestamp: when.timestamp
             };

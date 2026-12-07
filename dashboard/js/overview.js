@@ -3,7 +3,6 @@
 // Sources: GET /api/inspections and GET /api/alerts
 // =========================================================
 
-const OVERVIEW_API_BASE = "http://127.0.0.1:8000";
 const OVERVIEW_QUALITY = {
     Good: "fresh",
     Medium: "reduced_quality",
@@ -100,7 +99,7 @@ function showOverview() {
     const today = getDateText(0);
     const completedToday = alerts.filter((alert) =>
         alert.status === "Resolved" && alert.resolved_at &&
-        overviewLocalDate(new Date(alert.resolved_at)) === today
+        overviewLocalDate(parseDashboardDate(alert.resolved_at)) === today
     ).length;
     document.getElementById("open-tasks").textContent = open;
     document.getElementById("completed-today").textContent = completedToday;
@@ -109,7 +108,7 @@ function showOverview() {
     const lastDays = getLastDays(7);
     const countsByDay = new Map(lastDays.dates.map((day) => [day, [0, 0, 0]]));
     for (const inspection of inspections) {
-        const timestamp = new Date(inspection.inspected_at);
+        const timestamp = parseDashboardDate(inspection.inspected_at);
         if (Number.isNaN(timestamp.getTime())) continue;
         const row = countsByDay.get(overviewLocalDate(timestamp));
         if (!row) continue;
@@ -125,10 +124,10 @@ function showOverview() {
 
     // Display newest alerts by actual creation timestamp.
     const recent = [...alerts]
-        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .sort((a, b) => parseDashboardDate(b.created_at) - parseDashboardDate(a.created_at))
         .slice(0, 5);
     const rows = recent.map((alert) => {
-        const created = new Date(alert.created_at);
+        const created = parseDashboardDate(alert.created_at);
         const dateText = Number.isNaN(created.getTime()) ? "Unknown" :
             `${formatDate(overviewLocalDate(created))}, ` +
             `${String(created.getHours()).padStart(2, "0")}:` +
@@ -150,19 +149,10 @@ function showOverview() {
 
 async function loadOverview() {
     try {
-        const [inspectionsResponse, alertsResponse] = await Promise.all([
-            fetch(`${OVERVIEW_API_BASE}/api/inspections`),
-            fetch(`${OVERVIEW_API_BASE}/api/alerts`)
+        const [inspections, alerts] = await Promise.all([
+            getDashboardPages("/api/inspections"),
+            getDashboardPages("/api/alerts")
         ]);
-        if (!inspectionsResponse.ok || !alertsResponse.ok) {
-            throw new Error(`API status: inspections=${inspectionsResponse.status}, alerts=${alertsResponse.status}`);
-        }
-
-        const inspections = await inspectionsResponse.json();
-        const alerts = await alertsResponse.json();
-        if (!Array.isArray(inspections) || !Array.isArray(alerts)) {
-            throw new Error("Expected arrays from /api/inspections and /api/alerts");
-        }
 
         overviewInspections = inspections;
         overviewAlerts = alerts;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
+
+import '../services/freshscan_api.dart';
 
 import '../theme/app_colors.dart';
 import '../models/fruit_task.dart';
@@ -49,28 +50,25 @@ class TaskDetailsScreen extends StatelessWidget {
     );
   }
 
-  // Resolve the alert in PostgreSQL through FastAPI
+  // Resolve the alert and return to the refreshed task list.
   Future<void> resolveTask(BuildContext context) async {
     try {
-      final response = await http.patch(
-        Uri.parse('http://127.0.0.1:8000/api/alerts/${task.id}/resolve'),
-        headers: {'Authorization': 'Bearer $accessToken'},
-      );
-
+      await FreshScanApi.shared.resolveAlert(task.id, accessToken);
       if (!context.mounted) return;
-
-      if (response.statusCode == 200) {
-        Navigator.pop(context, true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not resolve alert (${response.statusCode}).'),
+      Navigator.pop(context, true);
+    } on FreshScanHttpException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.statusCode == 401
+                ? 'Your session expired. Log in again to resolve alerts.'
+                : 'Could not resolve alert (${error.statusCode}).',
           ),
-        );
-      }
-    } catch (e) {
+        ),
+      );
+    } catch (_) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not connect to the server.')),
       );

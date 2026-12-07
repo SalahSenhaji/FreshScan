@@ -1,4 +1,3 @@
-
 // Data model representing a single shelf alert task for store employees
 class FruitTask {
   final String id;
@@ -31,8 +30,12 @@ class FruitTask {
     final classification = json['classification'] as String;
     final isBad = classification == 'Bad';
 
-    final createdAt =
-        DateTime.parse(json['created_at'] as String).toLocal();
+    final timestamp = json['created_at'] as String;
+    // Azure can send a UTC timestamp without a time zone suffix.
+    final hasOffset = RegExp(r'(?:[zZ]|[+-]\d{2}(?::?\d{2})?)$')
+        .hasMatch(timestamp);
+    final createdAt = DateTime.parse(hasOffset ? timestamp : '${timestamp}Z')
+        .toLocal();
 
     final timeText =
         '${createdAt.hour.toString().padLeft(2, '0')}:'
@@ -46,8 +49,8 @@ class FruitTask {
       suggestedAction: isBad
           ? 'Remove'
           : classification == 'Medium'
-              ? 'Move to discount'
-              : 'Review',
+          ? 'Move to discount'
+          : 'Review',
       priority: isBad ? 'High' : 'Medium',
       timeText: timeText,
       createdAt: createdAt,

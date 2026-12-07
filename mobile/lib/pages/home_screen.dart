@@ -1,9 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
+
+import '../services/freshscan_api.dart';
 import '../theme/app_colors.dart';
 import '../models/fruit_task.dart';
 import 'login_screen.dart';
@@ -30,6 +32,15 @@ class _HomeScreenState extends State<HomeScreen> {
   bool notificationsEnabled = true;
 
   List<FruitTask> allTasks = [];
+  bool hasLoadedTasks = false;
+  bool hasTaskLoadError = false;
+  int latestTaskRequest = 0;
+  late final Future<bool> notificationsReady;
+
+  bool get supportsPhoneNotifications =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
   // Track which alerts already triggered a phone notification
   final Set<String> notifiedTaskIds = {};
   final FlutterLocalNotificationsPlugin notificationsPlugin =
@@ -40,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Set up local phone notifications and refresh alerts every 15 seconds
-    initNotifications();
+    notificationsReady = initNotifications();
     loadTasks();
     refreshTimer = Timer.periodic(
       const Duration(seconds: 15),
@@ -56,8 +67,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Initialize local notification plugin and ask for phone permission
-  Future<void> initNotifications() async {
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+  Future<bool> initNotifications() async {
+    if (!supportsPhoneNotifications) return false;
+
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -68,17 +83,22 @@ class _HomeScreenState extends State<HomeScreen> {
       iOS: iosSettings,
     );
 
-    await notificationsPlugin.initialize(settings: settings);
-
-    await notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+    try {
+      await notificationsPlugin.initialize(settings: settings);
+      await notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // Show a real local notification on the phone for a new shelf alert
   Future<void> sendPhoneNotification(FruitTask task) async {
-    if (!notificationsEnabled) return;
+    if (!notificationsEnabled || !await notificationsReady || !mounted) return;
 
     const androidDetails = AndroidNotificationDetails(
       'freshscan_alerts',
@@ -109,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     if (!notificationsEnabled) {
-      notificationsPlugin.cancelAll();
+      unawaited(cancelPhoneNotifications());
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -124,44 +144,50 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> loadTasks({bool silentError = false}) async {
+  // Clear phone notifications only on a supported platform.
+  Future<void> cancelPhoneNotifications() async {
+    if (!await notificationsReady) return;
     try {
-      final response = await http.get(
-        Uri.parse('http://127.0.0.1:8000/api/alerts'),
-      );
+      await notificationsPlugin.cancelAll();
+    } catch (_) {
+      debugPrint('Could not clear phone notifications.');
+    }
+  }
 
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load alerts: ${response.statusCode}');
+  // Refresh tasks without letting an older response replace a newer one.
+  Future<void> loadTasks({bool silentError = false}) async {
+    final request = ++latestTaskRequest;
+    late final List<FruitTask> loadedTasks;
+    try {
+      loadedTasks = await FreshScanApi.shared.loadAlerts();
+    } catch (_) {
+      if (!mounted || request != latestTaskRequest) return;
+      setState(() => hasTaskLoadError = true);
+      if (!silentError && hasLoadedTasks) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not refresh alerts.')),
+        );
       }
+      return;
+    }
 
-      final List<dynamic> alerts = jsonDecode(response.body);
-      final List<FruitTask> loadedTasks = alerts
-          .map((alert) => FruitTask.fromJson(alert as Map<String, dynamic>))
-          .toList();
+    if (!mounted || request != latestTaskRequest) return;
+    setState(() {
+      allTasks = loadedTasks;
+      hasLoadedTasks = true;
+      hasTaskLoadError = false;
+    });
 
-      if (!mounted) return;
-
-      setState(() {
-        allTasks = loadedTasks;
-      });
-
-      // Send a phone notification only once for each new pending task
+    if (supportsPhoneNotifications) {
       for (final task in loadedTasks) {
-        if (!task.isDone && !notifiedTaskIds.contains(task.id)) {
-          notifiedTaskIds.add(task.id);
-          await sendPhoneNotification(task);
+        if (!task.isDone && notifiedTaskIds.add(task.id)) {
+          try {
+            await sendPhoneNotification(task);
+          } catch (_) {
+            debugPrint('Could not show a phone notification.');
+          }
         }
       }
-    } catch (e) {
-      debugPrint('Error loading alerts: $e');
-
-      if (!mounted || silentError) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not load alerts from the server.'),
-        ),
-      );
     }
   }
 
@@ -212,6 +238,25 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  // Show a retry message instead of a misleading zero when alerts fail.
+  Widget buildAlertLoadState() {
+    if (hasTaskLoadError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Could not load alerts from the server.'),
+            TextButton(
+              onPressed: () => loadTasks(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+    return const Center(child: CircularProgressIndicator());
   }
 
   // Main page tab showing pending shelf alerts and notification toggle
@@ -310,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${activeTasks.length}',
+                      hasLoadedTasks ? '${activeTasks.length}' : '--',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -327,7 +372,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         Expanded(
-          child: activeTasks.isEmpty
+          child: !hasLoadedTasks ? buildAlertLoadState() : activeTasks.isEmpty
               ? const Center(
                   child: Text(
                     'All caught up! No pending tasks.',
@@ -630,7 +675,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.cardSurface,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: ListView.separated(
+            child: !hasLoadedTasks ? buildAlertLoadState() : ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: historyTasks.length,
               separatorBuilder: (context, index) =>
