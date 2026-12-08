@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreshScan – Detection History</title>
+  <!-- The logo font from Google Fonts (free) -->
+  <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="layout">
+
+  <!-- ===== SIDEBAR (the same on every page) ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <!-- The green "cloud" shape behind the logo is a drawing (SVG) -->
+      <svg viewBox="0 0 290 190" preserveAspectRatio="none">
+        <path transform="translate(0,8)" fill="#8DB04A" d="M0,0 H290 V118 a22,22 0 0 1 -30,22 a24,24 0 0 1 -44,10 a24,24 0 0 1 -46,6 a24,24 0 0 1 -46,2 a24,24 0 0 1 -46,-2 a24,24 0 0 1 -44,-8 a22,22 0 0 1 -34,-14 Z"/>
+        <path fill="#A8C95A" d="M0,0 H290 V118 a22,22 0 0 1 -30,22 a24,24 0 0 1 -44,10 a24,24 0 0 1 -46,6 a24,24 0 0 1 -46,2 a24,24 0 0 1 -46,-2 a24,24 0 0 1 -44,-8 a22,22 0 0 1 -34,-14 Z"/>
+      </svg>
+      <a class="logo" href="index.html">FreshScan</a>
+      <span class="sub-logo">Manager dashboard</span>
+    </div>
+    <nav class="nav">
+      <a href="index.html"><span class="icon">🏠</span>Overview</a>
+      <a href="products.html"><span class="icon">📦</span>Products &amp; Shelves</a>
+      <a href="history.html" class="active"><span class="icon">📋</span>Detection History</a>
+      <a href="tasks.html"><span class="icon">👥</span>Employee Tasks</a>
+      <a href="stats.html"><span class="icon">📊</span>Statistics &amp; Reports</a>
+      <div class="spacer"></div>
+      <a href="help.html"><span class="icon">❓</span>Help</a>
+      <a href="settings.html"><span class="icon">⚙️</span>Settings</a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main">
+
+    <!-- Header: the same on every page (common.js fills in the names) -->
+    <header class="topbar">
+      <div class="title-area">
+        <button class="menu-button" onclick="toggleMenu()">☰</button>
+        <div>
+          <h1>Detection History</h1>
+          <p class="subtitle">Historical camera observations and the actions taken</p>
+        </div>
+      </div>
+      <div class="top-buttons">
+        <div class="pill"><span class="icon">🏪</span><span id="store-name">Store</span></div>
+        <a class="round-button" href="tasks.html" title="Open tasks">
+          <span class="icon">🔔</span>
+          <span class="bell-dot" id="bell-dot"></span>
+        </a>
+        <div class="manager">
+          <div class="avatar" id="manager-initials">–</div>
+          <div><b id="manager-name">Manager</b><small id="manager-role">Store Manager</small></div>
+        </div>
+        <button class="logout-button" onclick="logOut()" title="Log out">🚪 Log out</button>
+      </div>
+    </header>
+
+    <!-- Filters for this page -->
+    <div class="filterbar">
+      <div class="filter">
+        <label for="date-filter">Date</label>
+        <select id="date-filter" onchange="showHistory()"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All time</option></select>
+      </div>
+      <div class="filter">
+        <label for="product-filter">Product</label>
+        <select id="product-filter" onchange="showHistory()"><option value="all">All products</option></select>
+      </div>
+      <div class="filter">
+        <label for="shelf-filter">Shelf</label>
+        <select id="shelf-filter" onchange="showHistory()"><option value="all">All shelves</option></select>
+      </div>
+      <div class="filter">
+        <label for="quality-filter">Quality</label>
+        <select id="quality-filter" onchange="showHistory()"><option value="all">All</option><option value="fresh">Fresh</option><option value="reduced_quality">Reduced Quality</option><option value="poor_quality">Poor Quality</option></select>
+      </div>
+      <div class="filter">
+        <label for="status-filter">Status</label>
+        <select id="status-filter" onchange="showHistory()"><option value="all">All</option><option value="pending">Pending</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="no_action">No Action Required</option></select>
+      </div>
+      <div class="filter">
+        <label for="search-box">Search</label>
+        <input type="text" id="search-box" placeholder="Product, shelf or employee…" oninput="showHistory()">
+      </div>
+      <button class="outline-button" onclick="exportHistory()">⬇️ Export CSV</button>
+    </div>
+
+    <!-- 4 number cards -->
+    <div class="cards-4">
+      <div class="card number-card">
+        <span class="circle green"><span class="icon">📷</span></span>
+        <div><p class="label">Recorded observations</p><p class="number" id="count-all">0</p><p class="note">Camera observations in this period</p></div>
+      </div>
+      <div class="card number-card">
+        <span class="circle green"><span class="icon">✅</span></span>
+        <div><p class="label">Fresh</p><p class="number" id="count-fresh">0</p><p class="note">Suggested action: Keep</p></div>
+      </div>
+      <div class="card number-card">
+        <span class="circle orange"><span class="icon">🏷️</span></span>
+        <div><p class="label">Reduced Quality</p><p class="number" id="count-reduced">0</p><p class="note">Suggested action: Discount</p></div>
+      </div>
+      <div class="card number-card">
+        <span class="circle red"><span class="icon">🗑️</span></span>
+        <div><p class="label">Poor Quality</p><p class="number" id="count-poor">0</p><p class="note">Suggested action: Remove</p></div>
+      </div>
+    </div>
+
+    <!-- Table or timeline with the observations -->
+    <div class="card">
+      <div class="card-title-row">
+        <h2>Observations <small id="history-count">(0)</small></h2>
+        <div class="toggle">
+          <button id="table-button" class="on" onclick="setView('table')">Table</button>
+          <button id="timeline-button" onclick="setView('timeline')">Timeline</button>
+        </div>
+      </div>
+      <div id="history-list"></div>
+      <div class="center"><button class="outline-button" id="more-button" onclick="showMore()">Show more</button></div>
+      <p class="note">The same fruit seen many times creates only one task (duplicate prevention).</p>
+    </div>
+
+  </main>
+</div>
+
+<!-- The red wave at the bottom of the screen -->
+<div class="wave"></div>
+
+<!-- JavaScript: data first, then the shared functions, then this page's code -->
+<script src="js/api-config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

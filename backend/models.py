@@ -16,3 +16,7 @@ class InspectionInput(BaseModel):
         le=1,
         decimal_places=3
     )
+
+    # Optional Azure Blob name returned by POST /api/images/upload.
+    # Existing clients that do not upload images remain compatible.
+    image_path: str | None = Field(default=None, max_length=1024)

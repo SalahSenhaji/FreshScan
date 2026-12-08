@@ -1,7 +1,9 @@
 
 from datetime import datetime, timezone
 from typing import Literal
-
+from db_models.product import Product
+from routes.auth import get_current_user
+from db_models.user import UserAccount
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -30,7 +32,8 @@ def get_alerts(
             Alert,
             Inspection.zone_id,
             Zone.zone_code,
-            Inspection.classification
+            Inspection.classification,
+            Product.name
         )
         .join(
             Inspection,
@@ -39,6 +42,10 @@ def get_alerts(
         .join(
             Zone,
             Inspection.zone_id == Zone.zone_id
+        )
+        .join(
+            Product,
+            Inspection.product_id == Product.product_id
         )
         .order_by(
             Alert.created_at.desc(),
@@ -60,12 +67,13 @@ def get_alerts(
             "zone_id": zone_id,
             "zone_code": zone_code,
             "classification": classification,
+            "product_name": product_name,
             "status": alert.status,
             "created_at": alert.created_at,
             "resolved_at": alert.resolved_at,
             "resolved_by_user_id": alert.resolved_by_user_id
         }
-        for alert, zone_id, zone_code, classification in rows
+        for alert, zone_id, zone_code, classification, product_name in rows
     ]
 
 
@@ -74,6 +82,7 @@ def get_alerts(
 def resolve_alert(
     alert_id: int = Path(gt=0),
     db: Session = Depends(get_db),
+    current_user: UserAccount = Depends(get_current_user),
 ):
     try:
         # Lock the selected alert
@@ -97,6 +106,7 @@ def resolve_alert(
 
         alert.status = "Resolved"
         alert.resolved_at = datetime.now(timezone.utc)
+        alert.resolved_by_user_id = current_user.user_id
 
         db.commit()
         db.refresh(alert)
