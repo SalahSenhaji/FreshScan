@@ -5,6 +5,7 @@ import '../models/fruit_task.dart';
 import 'login_screen.dart';
 import 'task_details_screen.dart';
 import 'dart:convert';
+import 'dart:async';
 import 'package:http/http.dart' as http;
 
 class HomeScreen extends StatefulWidget {
@@ -30,12 +31,14 @@ List<FruitTask> allTasks = [];
 void initState() {
   super.initState();
   loadTasks();
+  Timer.periodic(const Duration(seconds: 5), (_) => loadTasks());
 }
 
 Future<void> loadTasks() async {
   try {
     final response = await http.get(
-      Uri.parse('http://127.0.0.1:8000/api/alerts'),
+      Uri.parse('${ApiConfig.baseUrl}/api/alerts'),
+      headers: ApiConfig.headers(accessToken: widget.accessToken) ,
     );
 
     if (response.statusCode != 200) {
