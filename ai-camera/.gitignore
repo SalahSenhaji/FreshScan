@@ -1,0 +1,9 @@
+﻿.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+dataset/
+models/deployment_savedmodel/
+latest_capture.jpg
+latest_result.json

@@ -1,0 +1,9 @@
+              precision    recall  f1-score   support
+
+       fresh       1.00      1.00      1.00         8
+    overripe       1.00      1.00      1.00        14
+     spoiled       1.00      1.00      1.00        14
+
+    accuracy                           1.00        36
+   macro avg       1.00      1.00      1.00        36
+weighted avg       1.00      1.00      1.00        36
